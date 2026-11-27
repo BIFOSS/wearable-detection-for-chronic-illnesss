@@ -33,6 +33,8 @@ It is an early warning, not a diagnosis.
 7. **Reliable device link:** each reading is stored once, with no duplicates and no loss.
 8. **Family accounts:** roles and invite codes, in 8 languages.
 
+**How to use, test and understand everything (app, AI, data, BenchTwin, future): [docs/10-HOW-TO-USE-AND-TEST.md](docs/10-HOW-TO-USE-AND-TEST.md)**
+
 5-minute demo script, judging criteria map and what is simulated: **[docs/09-SUBMISSION.md](docs/09-SUBMISSION.md)**.
 
 ## Diagrams
@@ -100,6 +102,7 @@ Tests:
 │   ├── 07-MODELS-AND-TRAINING.md     models, fine-tuning, plugging in any model
 │   ├── 08-SOFTWARE-AND-HARDWARE.md   complete reference, every setting
 │   ├── 09-SUBMISSION.md              judging criteria map, demo script, checklist
+│   ├── 10-HOW-TO-USE-AND-TEST.md     use the app, test every feature, AI, data, BenchTwin, future
 │   └── diagrams/                     architecture, data flow, user workflow
 ├── hardware/                  parts, wiring, schematic exports, band drawing
 ├── firmware/
