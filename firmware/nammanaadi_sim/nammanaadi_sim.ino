@@ -41,7 +41,7 @@
 #define PIN_POT_HR  34   // pulse knob wiper
 #define PIN_POT_O2  35   // SpO2 knob wiper
 
-HardwareSerial& gpsSerial = Serial2;
+HardwareSerial gpsSerial(2);          // UART2 on GPIO16/17 (BenchTwin's live code check does not know the name Serial2)
 TinyGPSPlus gps;
 MPU6050 mpu(Wire);
 OneWire oneWire(PIN_ONEWIRE);

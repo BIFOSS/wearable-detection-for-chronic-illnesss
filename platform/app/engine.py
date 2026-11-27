@@ -130,8 +130,15 @@ def assess(elder, now=None):
 
     recent = _sel(d, d["ts"] >= now - RECENT_H * 3600)
     base = _sel(d, (d["ts"] < now - 86400) & (d["ts"] >= now - (BASELINE_DAYS + 1) * 86400))
-    interval = float(np.median(np.diff(d["ts"][-50:]))) if d["ts"].size > 2 else 900.0
-    window_s = min(RECENT_H * 3600, max(now - float(d["ts"][0]), interval))     # a new device is not "missing" hours it never had
+    gaps = np.diff(d["ts"][-50:])
+    gaps = gaps[gaps > 0]                                   # readings stamped in the same second say nothing about the rate
+    interval = float(np.median(gaps)) if gaps.size else 900.0
+    # Coverage counts only the current run: after a long silence (device off, a new simulation) the
+    # hours it never sent are not "missing" readings. Silence itself is reported by the stale check below.
+    all_gaps = np.diff(d["ts"])
+    breaks = np.where(all_gaps > max(1800.0, 20 * interval))[0]
+    run_start = float(d["ts"][breaks[-1] + 1]) if breaks.size else float(d["ts"][0])
+    window_s = min(RECENT_H * 3600, max(now - run_start, interval))
     expected = max(1.0, window_s / max(interval, 5))
     coverage = round(min(1.0, np.sum(~np.isnan(recent["hr"])) / expected), 2)
     out["coverage"] = coverage

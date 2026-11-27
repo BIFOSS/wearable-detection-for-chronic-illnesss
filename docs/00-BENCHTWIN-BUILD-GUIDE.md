@@ -162,7 +162,7 @@ The real band uses the full sketch ([section 7](#7-move-to-a-real-breadboard)).
 1. Go to **https://benchtwin.com** → **Start building**.
 2. **File → Share or import a project → Import a project → Choose a file…** and pick [`firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json`](../firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json).
 
-   You get all 8 parts, the 21 wires and the sketch in one step. Circuit checks show **No problems**.
+   You get all 8 parts, the 20 wires and the sketch in one step. Circuit checks show **No problems**.
 3. Press **Simulate**.
 
 Build it by hand only if you want to show the wiring step to the judges (Steps 1–3).
@@ -183,7 +183,7 @@ Use the **Parts** search box and click the exact card.
 
 Circuit checks call the DS18B20 module "wiring-only". The sketch still reads it in the simulation (`TEMP 1`, 22 °C by default).
 
-### Step 2. Wire it (21 wires, no breadboard)
+### Step 2. Wire it (20 wires, no breadboard)
 Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 5 V on a GPIO or ADC pin. The ESP32 has two ground pins, `GND` and `GND2`, and several wires may share one pin.
 
 | Part pin | ESP32 pin |
@@ -194,7 +194,7 @@ Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 
 | SpO2 knob **VCC**, **GND**, **OUT** | **3V3**, **GND2**, **D35** |
 | DS18B20 **VCC**, **GND**, **DQ** | **3V3**, **GND2**, **D15** |
 | Button leg **1**, leg **2** | **D4**, **GND2** (internal pull-up in code) |
-| Buzzer **VCC**, **I/O**, **GND** | **3V3**, **D25**, **GND2** |
+| Buzzer **I/O**, **GND** | **D25**, **GND2**. Leave buzzer **VCC** empty: this module beeps whenever VCC is powered |
 
 Circuit checks (right panel) should say **No problems**, with "GY-87 IMU is ready" and both knobs "ready".
 
@@ -265,14 +265,19 @@ A **bridge** that runs in the BenchTwin tab reads those lines and saves them in 
 2. Add an elder for the prototype (for example "BenchTwin prototype"), then open **Family & device**. The **BenchTwin simulator** card is shown to the owner.
 3. Drag the **NammaNaadi bridge** button to your browser's bookmarks bar. If you can't use bookmarks, click **Copy code for the browser console** instead.
 4. In BenchTwin, open the NammaNaadi project and press **Upload & simulate**.
-5. In the BenchTwin tab, click the bookmark, or press F12, open Console and paste the code. A panel appears at the bottom right and counts each reading it sends.
-6. If the panel says the browser blocks the direct link, click **Connect through a window** once. Keep the small "NammaNaadi relay" window open. Allow pop-ups for benchtwin.com if asked.
+5. In the BenchTwin tab, click the bookmark, or press F12, open Console and paste the code. A panel appears at the bottom right.
+6. Click **Connect through a window** once and keep the small "NammaNaadi relay" window open. Allow pop-ups for benchtwin.com if asked.
+
+   Why a window: BenchTwin's page may only connect to **https** addresses (its security policy). A server on `http://localhost` is therefore never reached directly. The relay window belongs to your server, so it can upload for the page. Use **Chrome or Edge on a computer**. Browsers that open pop-ups in the same tab (some built-in or in-app browsers) replace BenchTwin with the relay page, and the link stops.
+
+   No window at all: run the server behind an **https** address (for example the Dockerfile on a cloud host, or an https tunnel). The bridge then sends directly.
 7. Open the elder in the app: readings, the pulse chart, alerts and SOS update as BenchTwin runs.
 
 | Panel message | Meaning |
 |---|---|
-| Connected. Each reading goes to … | Direct upload works (server on a public HTTPS address, or your browser allowed local network access) |
-| This browser blocks benchtwin.com from reaching your server directly | Normal for a server on `localhost`. Use **Connect through a window** |
+| Connected. Readings go to … | Direct upload works (server on an https address) |
+| BenchTwin only connects to https addresses … | Normal for a server on `http://localhost`. Click **Connect through a window** |
+| The browser blocked the direct link … | An https server the browser could not reach (local network permission or certificate). Use the window |
 | Connected through the relay window | Working through the relay window |
 | Waiting for NNDATA lines | The simulation is not running, or the sketch does not print `NN2` lines |
 | The server did not accept the device key | The key changed: copy a fresh bookmark from Family & device |

@@ -206,3 +206,20 @@ def test_invite_can_upgrade_role():
         code = owner.post(f"/api/elders/{eid}/invites", json={"role": role}).json()["code"]
         assert fam.post("/api/invites/accept", json={"code": code}).status_code == 200
     assert fam.get(f"/api/elders/{eid}").json()["role"] == "guardian"
+
+
+def test_new_run_after_silence_is_not_insufficient(client):
+    """A device (or a BenchTwin run) that was silent for hours and now sends every 10 s is judged on
+    the current run, and readings batched in the same second do not break the rate estimate."""
+    owner = account("rerun@test.in")
+    r = owner.post("/api/elders", json={"name": "Rerun", "home_lat": 12.97, "home_lon": 77.59}).json()
+    now = db.now()
+    old = [{"seq": i, "ts": now - 5 * 3600 + 10 * i, "hr": 72, "spo2": 97, "temp": 33.0, "steps": 0} for i in range(5)]
+    new = [{"seq": i, "ts": now - 60 + 10 * i, "hr": 72, "spo2": 97, "temp": 33.0, "steps": 0} for i in range(6)]
+    same_second = [{"seq": i, "hr": 72, "spo2": 97, "temp": 33.0, "steps": 0} for i in range(3)]   # no ts: arrival time
+    key = {"X-Device-Key": r["device_key"]}
+    assert client.post("/api/ingest", headers=key, json={"boot": "OLD1", "readings": old}).status_code == 200
+    assert client.post("/api/ingest", headers=key, json={"boot": "NEW1", "readings": new}).status_code == 200
+    assert client.post("/api/ingest", headers=key, json={"boot": "NEW2", "readings": same_second}).status_code == 200
+    res = engine.process_elder(r["id"])
+    assert res["state"] != "insufficient" and res["coverage"] >= 0.8, (res["state"], res.get("coverage"))

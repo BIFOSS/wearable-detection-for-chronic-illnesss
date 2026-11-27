@@ -245,13 +245,14 @@ function benchTwinCard(e) {
   if (!e.device_key || typeof nnBridge !== "function") return "";
   const href = "javascript:" + encodeURIComponent(bridgeCode(e));
   return `<div class="card" style="margin-top:14px"><h2>BenchTwin simulator</h2>
-    <p class="hint">BenchTwin's simulated SIM800L has no internet, so a small bridge reads the <b>NNDATA</b> lines from BenchTwin's
-      Serial monitor and sends them here as ${esc(e.name)}'s readings.</p>
+    <p class="hint">The simulated band has no internet in BenchTwin, so a small bridge reads the <b>NN2</b> lines from BenchTwin's
+      Serial monitor and sends them here as ${esc(e.name)}'s readings. Use Chrome or Edge on a computer.</p>
     <ol style="margin:10px 0 14px;padding-inline-start:20px;line-height:1.9">
       <li>Drag this button to your bookmarks bar: <a class="btn small" href="${esc(href)}" onclick="event.preventDefault()" title="Drag me to the bookmarks bar">NammaNaadi bridge: ${esc(e.name)}</a></li>
       <li>Open <a href="https://benchtwin.com/#app" target="_blank" rel="noopener">BenchTwin</a>, open your NammaNaadi project and press <b>Upload &amp; simulate</b>.</li>
       <li>Click the bookmark while the BenchTwin tab is open. A small panel shows each reading it sends.</li>
-      <li>If the panel says the browser blocks the direct link, click <b>Connect through a window</b> once and keep that window open.</li>
+      <li>Click <b>Connect through a window</b> once and keep the small window open. BenchTwin only connects to https addresses,
+        so a server on <code>http://localhost</code> is always reached through this window. Allow pop-ups for benchtwin.com if asked.</li>
     </ol>
     <div class="row"><button class="btn small ghost" id="copyBridge">Copy code for the browser console</button>
       <span class="hint">Use this if bookmarks are not an option: press F12 in the BenchTwin tab, open Console, paste, press Enter.</span></div>

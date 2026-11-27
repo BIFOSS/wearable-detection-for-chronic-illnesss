@@ -83,7 +83,9 @@ function nnBridge(cfg) {
     if (hi !== undefined && seq > hi + 1) state.gaps += seq - hi - 1;     // the monitor scrolled past some lines
     state.highest[boot] = Math.max(hi ?? 0, seq);
     if (state.queue.length >= MAX_QUEUE) { paint("Queue full (20,000 readings). Connect to the server to empty it.", "#d0202f"); return; }
-    state.queue.push({ boot, r: toReading(seq, parts) });
+    const r = toReading(seq, parts);
+    r.ts = Math.floor(Date.now() / 1000);              // when the line appeared: a batch sent later keeps true times
+    state.queue.push({ boot, r });
     state.last = raw;
   }
   function scan() {
