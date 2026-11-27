@@ -233,6 +233,7 @@ Copy [`platform/.env.example`](../platform/.env.example) to `platform/.env`. The
 | `NN_LLM` | `off` | `openrouter` = AI review + family messages through OpenRouter (no extra package); `gemini` = the same through Google Gemini (`pip install -r requirements-gemini.txt`); `claude` = Claude family messages (`requirements-claude.txt`) | You have a Gemini or Anthropic key |
 | `OPENROUTER_API_KEY` | empty | OpenRouter key (billed per request). Only in `platform/.env` | With `NN_LLM=openrouter` |
 | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | Any OpenRouter model with structured outputs | Another model |
+| `NN_LLM_FALLBACK` | empty | Backup provider (`gemini` or `openrouter`) used when the main one fails | Keep the AI review up during quota or network trouble |
 | `NN_LLM_REVIEW` | `1` | `0` = messages only, no second-opinion review | Cost |
 | `GEMINI_API_KEY` | empty | Gemini key from Google AI Studio (billed). Only in `platform/.env` | With `NN_LLM=gemini` |
 | `NN_GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model | Rarely |

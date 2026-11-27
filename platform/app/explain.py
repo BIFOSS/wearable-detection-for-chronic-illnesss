@@ -95,14 +95,13 @@ def explain(signals, lang="en"):
             return _cache[key]
     out = None
     if PROVIDER in ("gemini", "openrouter"):
-        from . import gemini, openrouter
-        p = gemini if PROVIDER == "gemini" else openrouter
-        if p.configured():
+        from . import llm                                   # this provider, then NN_LLM_FALLBACK
+        if llm.chain(PROVIDER):
             lines = "\n".join(f"- [{s['level']}] {s['title']}: {s['detail']}" for s in signals[:6])
-            text = p.generate_text(SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
-                                   f"Alert signals:\n{lines}")
+            text = llm.generate_text(SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
+                                     f"Alert signals:\n{lines}", primary=PROVIDER)
             if text:
-                out = {"text": text, "source": f"{PROVIDER}: {p.model_name()}"}
+                out = {"text": text, "source": llm.model_name()}
     if out is None and ENABLED:
         text = _ask_claude(signals, lang)
         if text:

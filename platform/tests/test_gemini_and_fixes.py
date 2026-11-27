@@ -259,3 +259,18 @@ def test_openrouter_request_and_fallback(monkeypatch):
     assert openrouter.generate_json("sys", "text", ai_review.SCHEMA) is None
     monkeypatch.delenv("OPENROUTER_API_KEY")
     assert not openrouter.configured() and openrouter.generate_text("s", "t") is None
+
+
+def test_llm_falls_back_to_second_provider(monkeypatch):
+    from app import llm, openrouter
+    monkeypatch.setenv("NN_LLM", "openrouter")
+    monkeypatch.setenv("NN_LLM_FALLBACK", "gemini")
+    monkeypatch.setattr(openrouter, "configured", lambda: True)
+    monkeypatch.setattr(gemini, "configured", lambda: True)
+    monkeypatch.setattr(openrouter, "generate_json", lambda *a, **k: None)            # main provider fails
+    monkeypatch.setattr(gemini, "generate_json", lambda *a, **k: {"risk": "green"})
+    monkeypatch.setattr(llm, "_last", {"name": None})
+    assert llm.generate_json("s", "t", {}) == {"risk": "green"}
+    assert llm.model_name().startswith("gemini")
+    monkeypatch.setattr(gemini, "configured", lambda: False)                            # backup without a key: skipped
+    assert [n for n, _ in llm.chain()] == ["openrouter"]
