@@ -1,0 +1,3 @@
+# optional: Gemini AI review, family messages and Vertex AI fine-tuning (NN_LLM=gemini)
+# put GEMINI_API_KEY in platform/.env (never in code or git)
+google-genai==3.6.1

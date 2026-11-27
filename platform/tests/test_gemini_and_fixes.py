@@ -1,0 +1,208 @@
+"""Gemini hybrid review, tuning dataset, and fixes from the code review.
+
+Runs after test_platform.py's setup: that module sets the temporary data directory and seeds the personas.
+"""
+import json
+from datetime import datetime, timezone
+
+import pytest
+
+import test_platform as tp  # noqa: F401  (sets NN_DATA_DIR etc. before the app is imported)
+from test_platform import account, client  # noqa: F401  (fixture)
+from app import ai_review, db, engine, explain, gemini, ingest  # noqa: E402
+import simulate  # noqa: E402
+import train  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def seeded(client):                                     # noqa: F811  (client starts the app: creates the database)
+    if not db.query("SELECT id FROM elders WHERE simulated = 1"):
+        simulate.seed()
+
+
+def _elder(name):
+    return db.one("SELECT * FROM elders WHERE name = ? AND simulated = 1", (name,))
+
+
+def _run(eid):
+    """Process like the server does; return the stored assessment (after any review re-run)."""
+    engine.process_elder(eid)
+    row = db.one("SELECT payload FROM assessments WHERE elder_id = ?", (eid,), name=db.shard_of(eid))
+    return json.loads(row["payload"])
+
+
+def _clear_review(eid):
+    with db.tx(db.shard_of(eid)) as con:
+        con.execute("UPDATE model_state SET ai_review = NULL WHERE elder_id = ?", (eid,))
+        con.execute("DELETE FROM alerts WHERE elder_id = ? AND kind = 'ai_review'", (eid,))
+
+
+@pytest.fixture
+def fake_gemini(monkeypatch):
+    sent = []
+    answer = {}
+
+    def generate_json(system, text, schema, max_tokens=1500, model=None):
+        sent.append(text)
+        return dict(answer)
+
+    monkeypatch.setenv("NN_LLM", "gemini")
+    monkeypatch.setattr(gemini, "configured", lambda: True)
+    monkeypatch.setattr(gemini, "generate_json", generate_json)
+    monkeypatch.setattr(ai_review, "SYNC", True)
+    return sent, answer
+
+
+# ---------------------------------------------------------------- grounding
+def test_grounding_drops_invented_numbers():
+    case = {"z_vs_usual": {"hr": 2.47}, "findings": [{"detail": "Resting pulse +10 bpm vs normal"}], "activity": {"ratio": 0.62}}
+    allowed = ai_review.allowed_numbers(case)
+    assert ai_review.grounded("Resting pulse z 2.5, up 10 bpm, steps 38% lower over 3 days", allowed)
+    assert not ai_review.grounded("SpO2 fell to 86%", allowed)                    # 86 is not in the input
+    assert ai_review.grounded("Oxygen matches the last 14 days.", allowed)        # a time window, not an SpO2 value
+    pulse86 = ai_review.allowed_numbers({"hourly_last_24h": [{"pulse": 86.0, "spo2": 95.5}]})
+    assert ai_review.grounded("Pulse reached 86 bpm", pulse86)
+    assert not ai_review.grounded("Oxygen dropped to 86%", pulse86)              # same number, wrong quantity
+    v = ai_review.validate({"risk": "yellow", "confidence": 0.9, "pathway": "heart_strain",
+                            "reasons": ["Pulse up 10 bpm", "Oxygen 86%"], "family_message": "Pulse is 131 bpm.",
+                            "check_next": []}, case)
+    assert v["reasons"] == ["Pulse up 10 bpm"] and v["dropped_reasons"] == 1 and v["family_message"] is None
+    assert ai_review.validate({"risk": "purple"}, case) is None
+
+
+# ---------------------------------------------------------------- hybrid rule
+def test_gemini_can_raise_green_to_watch_but_never_lower_or_go_red(fake_gemini):
+    sent, answer = fake_gemini
+    ramesh, lakshmi = _elder("Ramesh"), _elder("Lakshmi")
+    for e in (ramesh, lakshmi):
+        _clear_review(e["id"])
+    assert engine.assess(ramesh)["state"] == "green"
+
+    answer.update(risk="red", confidence=0.95, pathway="mobility_decline",
+                  reasons=["Activity has been lower than usual for several days."],
+                  family_message="Please check on him today.", check_next=["Ask about pain"])
+    r = _run(ramesh["id"])
+    assert r["state"] == "yellow" and r["ai_review"]["raised"]                    # a red request becomes watch only
+    assert any(s["key"] == "ai_review" and s["level"] == "yellow" for s in r["signals"])
+    assert r["explain"]["source"].startswith("gemini")
+    prompt = sent[-1]
+    assert "Ramesh" not in prompt and '"lat"' not in prompt and "+91" not in prompt   # de-identified
+    n_calls = len(sent)
+    assert _run(ramesh["id"])["state"] == "yellow"                               # the raise persists
+    assert len(sent) == n_calls                                                  # unchanged picture: no new request
+
+    _clear_review(ramesh["id"])
+    answer.update(risk="yellow", confidence=0.4)                                 # low confidence: no raise
+    assert _run(ramesh["id"])["state"] == "green"
+    _clear_review(ramesh["id"])
+    answer.update(confidence=0.9, reasons=["Resting pulse is 131 bpm."])        # invented number: no raise
+    r = _run(ramesh["id"])
+    assert r["state"] == "green" and r["ai_review"]["grounded"] is False
+
+    before = engine.assess(lakshmi)["state"]
+    assert before in ("red", "sos")
+    answer.update(risk="green", confidence=0.99, reasons=["Looks fine."])
+    r = _run(lakshmi["id"])
+    assert r["state"] == before and r["ai_review"]["agrees"] is False           # Gemini never lowers
+    for e in (ramesh, lakshmi):
+        _clear_review(e["id"])
+
+
+def test_gemini_failure_falls_back(monkeypatch):
+    monkeypatch.setenv("NN_LLM", "gemini")
+    monkeypatch.setattr(gemini, "configured", lambda: True)
+    monkeypatch.setattr(gemini, "generate_json", lambda *a, **k: None)
+    monkeypatch.setattr(ai_review, "SYNC", True)
+    e = _elder("Ramesh")
+    _clear_review(e["id"])
+    r = _run(e["id"])
+    assert r["state"] == "green" and "ai_review" not in r
+    assert ai_review.stored(e["id"])["failed"] is True
+    _clear_review(e["id"])
+
+
+def test_review_is_off_without_key(monkeypatch):
+    monkeypatch.setenv("NN_LLM", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setattr(gemini, "_client", None)
+    monkeypatch.setattr(gemini, "VERTEX", False)
+    assert not ai_review.enabled()
+
+
+def test_explain_with_gemini_provider(monkeypatch):
+    monkeypatch.setattr(explain, "PROVIDER", "gemini")
+    monkeypatch.setattr(gemini, "configured", lambda: True)
+    monkeypatch.setattr(gemini, "generate_text", lambda system, text, max_tokens=512: "Please check on her today.")
+    explain._cache.clear()
+    out = explain.explain([{"key": "k", "level": "yellow", "title": "Oxygen lower than usual", "detail": "SpO2 z -2.6."}])
+    assert out["source"].startswith("gemini") and "check" in out["text"]
+    monkeypatch.setattr(gemini, "generate_text", lambda *a, **k: None)
+    explain._cache.clear()
+    assert explain.explain([{"key": "k2", "level": "yellow", "title": "T", "detail": "D"}])["source"] == "template"
+
+
+# ---------------------------------------------------------------- Vertex AI tuning dataset
+def test_gemini_tuning_dataset_format(tmp_path):
+    counts = train.gemini_dataset(str(tmp_path), 14, False, 12)
+    assert counts["train"] > 0
+    for name in ("gemini_train.jsonl", "gemini_val.jsonl"):
+        for line in open(tmp_path / name, encoding="utf-8"):
+            ex = json.loads(line)
+            assert [c["role"] for c in ex["contents"]] == ["user", "model"]
+            assert ex["systemInstruction"]["parts"][0]["text"]
+            target = json.loads(ex["contents"][1]["parts"][0]["text"])
+            assert set(ai_review.SCHEMA["required"]) <= set(target)
+            case = json.loads(ex["contents"][0]["parts"][0]["text"])["case"]
+            assert "lat" not in case["latest"] and "lon" not in case["latest"]
+            assert not any(n in line for n in ("Lakshmi", "Ramesh", "Shankar"))
+
+
+# ---------------------------------------------------------------- fixes from the code review
+def test_news2_with_missing_pulse_does_not_crash(client):
+    owner = account("nopulse@test.in")
+    r = owner.post("/api/elders", json={"name": "NoPulse", "home_lat": 12.97, "home_lon": 77.59}).json()
+    now = db.now()
+    rows = [{"seq": i, "ts": now - 600 + 60 * i, "hr": 0, "spo2": 88, "temp": 33.5, "steps": 0} for i in range(10)]
+    assert client.post("/api/ingest", headers={"X-Device-Key": r["device_key"]},
+                       json={"boot": "NP1", "readings": rows}).status_code == 200
+    res = engine.process_elder(r["id"])
+    news = next(s for s in res["signals"] if s["key"] == "news2")
+    assert news["detail"] == "SpO2 88%."
+
+
+def test_escalation_is_not_swallowed_by_dedupe():
+    owner = account("escalate@test.in")
+    eid = owner.post("/api/elders", json={"name": "Esc", "home_lat": 12.97, "home_lon": 77.59}).json()["id"]
+    e = db.one("SELECT * FROM elders WHERE id = ?", (eid,))
+    now = db.now()
+
+    def result(level):
+        return {"ts": now, "state": level, "score": 0,
+                "signals": [{"key": "night_wander", "level": level, "title": "t", "detail": "d"}]}
+    engine._store(e, result("yellow"))
+    engine._store(e, result("yellow"))                                           # same level: deduplicated
+    engine._store(e, result("red"))                                              # escalation: a new alert
+    levels = [a["level"] for a in db.query("SELECT level FROM alerts WHERE elder_id = ? ORDER BY id", (eid,),
+                                            name=db.shard_of(eid))]
+    assert levels == ["yellow", "red"]
+
+
+def test_iso_time_keeps_offset_and_session_token_is_hashed():
+    want = int(datetime(2026, 11, 27, 4, 30, tzinfo=timezone.utc).timestamp())
+    assert ingest._time("2026-11-27T10:00:00+05:30", 2 ** 40) == want
+    assert ingest._time("2026-11-27T04:30:00", 2 ** 40) == want                  # no offset = UTC
+    c = account("hash@test.in")
+    token = c.cookies.get("nn_session")
+    assert token and db.one("SELECT 1 FROM sessions WHERE token = ?", (token,)) is None
+    assert c.get("/api/me").status_code == 200
+
+
+def test_invite_can_upgrade_role():
+    owner = account("upowner@test.in")
+    eid = owner.post("/api/elders", json={"name": "Up", "home_lat": 12.97, "home_lon": 77.59}).json()["id"]
+    fam = account("upfam@test.in")
+    for role in ("viewer", "guardian"):
+        code = owner.post(f"/api/elders/{eid}/invites", json={"role": role}).json()["code"]
+        assert fam.post("/api/invites/accept", json={"code": code}).status_code == 200
+    assert fam.get(f"/api/elders/{eid}").json()["role"] == "guardian"

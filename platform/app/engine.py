@@ -8,7 +8,8 @@ Per elder, on every upload and every few minutes:
   5. Drift detection          -> robust z, EWMA, robust CUSUM
   6. AI anomaly model         -> pluggable (built-in Isolation Forest, fine-tuned from a population model, or any API)
   7. Pathway signatures       -> heart strain, breathing, infection, mobility, dementia wandering
-  8. Explained alerts         -> reasons + family message (template or Claude)
+  8. Explained alerts         -> reasons + family message (template, Gemini or Claude)
+  9. Gemini AI review         -> optional second opinion; can raise green to watch, never lowers (ai_review.py)
 
 Family feedback ("useful" / "false alarm") tunes the person's sensitivity for watch-level (yellow) findings
 and the AI model. SOS and red safety rules are never relaxed by feedback.
@@ -18,7 +19,7 @@ import math
 
 import numpy as np
 
-from . import db, explain, features, models, notify
+from . import ai_review, db, explain, features, models, notify
 from .features import IST, circadian, ist_hour, robust
 
 BASELINE_DAYS = 14
@@ -158,10 +159,12 @@ def assess(elder, now=None):
     o2_now = float(np.nanmedian(d["spo2"][w])) if np.any(~np.isnan(d["spo2"][w])) else None
     news = news2_lite(hr_now, o2_now)
     out["news2"] = news
+    vitals = ", ".join(([f"Pulse {hr_now:.0f} bpm"] if hr_now is not None else [])
+                       + ([f"SpO2 {o2_now:.0f}%"] if o2_now is not None else [])) + "."   # either may be missing
     if news >= 5:
-        sig("news2", "red", f"Early-warning score {news} (high)", f"Pulse {hr_now:.0f} bpm, SpO2 {o2_now:.0f}%.")
+        sig("news2", "red", f"Early-warning score {news} (high)", vitals)
     elif news >= 3:
-        sig("news2", "yellow", f"Early-warning score {news}", f"Pulse {hr_now:.0f} bpm, SpO2 {o2_now:.0f}%.")
+        sig("news2", "yellow", f"Early-warning score {news}", vitals)
 
     # 3) Dementia / wandering
     radius = elder["radius_m"] or 200
@@ -208,7 +211,8 @@ def assess(elder, now=None):
 
         days_b = max(1.0, (base["ts"][-1] - base["ts"][0]) / 86400)
         steps_b = float(np.nansum(base["steps"])) / days_b
-        steps_3 = float(np.nansum(d["steps"][d["ts"] >= now - 3 * 86400])) / 3
+        days_3 = min(3.0, max(0.5, (now - float(d["ts"][0])) / 86400))     # do not divide a short history by 3 days
+        steps_3 = float(np.nansum(d["steps"][d["ts"] >= now - 3 * 86400])) / days_3
         ratio = round(steps_3 / steps_b, 2) if steps_b > 0 else None
         out["steps"] = {"per_day_now": round(steps_3), "per_day_baseline": round(steps_b), "ratio": ratio}
 
@@ -234,7 +238,7 @@ def assess(elder, now=None):
                 if label == "frac_6h" and res["scores"]:
                     ai["score_6h"] = round(float(np.mean(res["scores"])), 3)
         contrib = {k: v for k, v in zs.items() if v is not None}
-        if ratio:
+        if ratio is not None:                           # 0.0 (no steps at all) is the strongest signal, keep it
             contrib["steps"] = round((ratio - 1) * 3, 2)
         ai["top"] = sorted(contrib, key=lambda k: -abs(contrib[k]))[:2]
         out["ai"] = ai
@@ -290,8 +294,11 @@ def _store(elder, result):
                     "score=excluded.score, payload=excluded.payload",
                     (eid, result["ts"], result["state"], result.get("score", 0), json.dumps(result)))
         for s in result["signals"]:
-            if con.execute("SELECT 1 FROM alerts WHERE elder_id=? AND kind=? AND ts>?",
-                           (eid, s["key"], result["ts"] - DEDUPE_S[s["level"]])).fetchone():
+            # same finding already alerted at the same or a higher level recently: skip.
+            # An escalation (watch -> red) is always a new alert.
+            prev = con.execute("SELECT level FROM alerts WHERE elder_id=? AND kind=? AND ts>?",
+                               (eid, s["key"], result["ts"] - DEDUPE_S[s["level"]])).fetchall()
+            if any(RANK[p["level"]] >= RANK[s["level"]] for p in prev):
                 continue
             cur = con.execute("INSERT INTO alerts(elder_id, ts, level, kind, title, detail) VALUES (?,?,?,?,?,?)",
                               (eid, result["ts"], s["level"], s["key"], s["title"], s["detail"]))
@@ -305,9 +312,15 @@ def process_elder(elder_id, now=None):
     if not elder:
         return None
     result = assess(elder, now)
+    ai_review.apply(result, ai_review.stored(elder_id))     # hybrid rule: can only raise green to yellow
     if result["state"] in ("yellow", "red", "sos"):
-        result["explain"] = explain.explain(result["signals"])
+        msg = result.pop("review_message", None)
+        result["explain"] = ({"text": msg, "source": f"gemini ({ai_review.gemini.model_name()})"} if msg
+                             else explain.explain(result["signals"]))
+    result.pop("review_message", None)
     _store(elder, result)
+    if now is None:                                         # live only, not historical replays
+        ai_review.maybe_review(elder, result, on_done=process_elder)
     return result
 
 

@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS link_stats (
   last_ts INTEGER, transport TEXT, updated_at INTEGER);
 CREATE TABLE IF NOT EXISTS model_state (
   elder_id INTEGER PRIMARY KEY, sensitivity REAL NOT NULL DEFAULT 1.0,
-  useful INTEGER NOT NULL DEFAULT 0, false_alarms INTEGER NOT NULL DEFAULT 0, updated_at INTEGER);
+  useful INTEGER NOT NULL DEFAULT 0, false_alarms INTEGER NOT NULL DEFAULT 0, updated_at INTEGER, ai_review TEXT);
 """
 
 ROLLUP_UPSERT = """
@@ -153,6 +153,8 @@ def init():
         for col, kind in (("boot", "TEXT"), ("seq", "INTEGER")):
             if col not in cols:
                 c.execute(f"ALTER TABLE readings ADD COLUMN {col} {kind}")
+        if "ai_review" not in {r["name"] for r in c.execute("PRAGMA table_info(model_state)")}:
+            c.execute("ALTER TABLE model_state ADD COLUMN ai_review TEXT")      # latest Gemini review (JSON)
         # one row per (device boot, sequence number): a re-sent reading is ignored, never stored twice
         c.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_readings_seq ON readings(elder_id, boot, seq) WHERE seq IS NOT NULL")
 

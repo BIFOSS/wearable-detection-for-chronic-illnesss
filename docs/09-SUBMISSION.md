@@ -14,7 +14,7 @@ Deadline: **12:00 PM, Sat 28 Nov 2026** · build4karnataka.comedkares.com
 |---|---|---|
 | **30** | Working prototype, ≥ 5 features end to end, live | 8 features below, each shown live in the demo (BenchTwin band → server → family app) |
 | **25** | Problem fit | Every PS 2 box covered: per-person baseline, anomaly detection, alerts with reasons to elder (band) and caregivers (SMS + app), dashboard |
-| **20** | Smart use of AI | Personal baseline → robust z / CUSUM drift → per-person **Isolation Forest** fine-tuned from a population model; family feedback tunes sensitivity; optional Claude writes the family message. Section 4 explains why each method |
+| **20** | Smart use of AI | Personal baseline → robust z / CUSUM drift → per-person **Isolation Forest** fine-tuned from a population model; family feedback tunes sensitivity; **Gemini** gives a grounded second opinion (can raise green to watch, never lowers), writes the family message, and is fine-tunable on Vertex AI. Section 4 explains why each method |
 | **15** | Pitch and viability | Phone-free band for elders; Lite ≈ ₹4,999 + ₹99/month; buyers: families, CSR, hospitals' discharge kits ([02](02-FINAL-PRODUCT.md)) |
 | **10** | User experience | Big status banner in plain words, 8 Indian languages, works on any phone, one invite code to add family |
 
@@ -62,7 +62,8 @@ Deadline: **12:00 PM, Sat 28 Nov 2026** · build4karnataka.comedkares.com
 | **Isolation Forest**, per person, fine-tuned from a population model | No labelled disease data needed; trains in < 1 s on a CPU; looks at 7 signals together | "Then try Isolation Forest as a step up" |
 | **Simplified NEWS2** (pulse + SpO2) | Hospital early-warning score: absolute danger from day one, before a baseline exists | — |
 | **Family feedback** (Useful / False alarm) | Each person's sensitivity learns from their family; safety alerts are never relaxed | Too many alerts |
-| **Claude** (optional) for the family message | Plain-language wording only; numbers decide every alert | Stretch: "a language model … plain-language summary" |
+| **Gemini** AI review (optional) | Second opinion on the engine's de-identified numbers. JSON schema output, every number checked against the input, can only raise green to watch. A language model alone can invent findings, so it never decides SOS or red | Stretch: "a language model … plain-language summary" |
+| Gemini **per-person tuning** + Vertex AI fine-tuning | Family feedback on past alerts goes into each request (works with an API key); `train.py gemini-dataset` / `gemini-tune` for real weight tuning | "Learns the person's normal" |
 
 Results on synthetic personas (`python train.py evaluate`): stable elder 0 alert-days out of 14 (Wilson 95 % CI 0–22 %); Lakshmi's change caught ≈ 2 days after onset; Shankar's wandering caught the first night. Synthetic only: this shows the software works as designed, not clinical accuracy.
 
@@ -76,7 +77,7 @@ Results on synthetic personas (`python train.py evaluate`): stable elder 0 alert
 | Firmware for ESP32 and Uno running in BenchTwin; NN2 readings reach the app | BenchTwin has no pulse-oximeter part: two knobs stand in for pulse and SpO2 |
 | Bridge with duplicate-free, confirmed delivery | BenchTwin's free tier has no internet, so the bridge carries readings instead of Wi-Fi/SIM |
 | Fall, SOS, wandering logic in firmware | SMS/calls: SIM800L is simulated in BenchTwin; real SMS needs the breadboard + SIM |
-| Isolation Forest, CUSUM, NEWS2 on real computations | Claude messages are off by default (no API key in the demo) |
+| Isolation Forest, CUSUM, NEWS2 on real computations | Gemini / Claude are off by default (no API key in the demo); with `GEMINI_API_KEY` the review runs live. Tests use a mocked Gemini; the demo dataset for tuning is synthetic |
 
 No real patient data is used anywhere.
 

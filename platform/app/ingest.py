@@ -60,7 +60,10 @@ def _time(v, now):
     x = _num(v)
     if x is None:
         try:
-            x = datetime.fromisoformat(str(v).replace("Z", "+00:00")).replace(tzinfo=timezone.utc).timestamp()
+            t = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            if t.tzinfo is None:                   # no offset given: UTC. An explicit +05:30 is kept.
+                t = t.replace(tzinfo=timezone.utc)
+            x = t.timestamp()
         except ValueError:
             return now
     return int(min(x, now))

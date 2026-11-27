@@ -5,6 +5,13 @@
   python train.py evaluate                   replay the last 14 days per demo elder and report detection metrics
   python train.py stats                      rows per shard
 
+Gemini (docs/07-MODELS-AND-TRAINING.md):
+  python train.py gemini-dataset             Vertex AI supervised-tuning JSONL (train + validation) from replays
+  python train.py gemini-tune --train-uri gs://.../gemini_train.jsonl --val-uri gs://.../gemini_val.jsonl
+                                             start a Vertex AI tuning job (needs NN_GEMINI_VERTEX=1 + project)
+  python train.py gemini-status --job NAME   job state; when done, prints the value for NN_GEMINI_TUNED_MODEL
+  python train.py gemini-eval                score the current Gemini model on the held-out examples
+
 The population model never sees names, phones or locations: only person-normalised features
 (see app/features.py). Synthetic demo elders are included unless --real-only is given; a real
 deployment must train on consented, real data only.
@@ -12,6 +19,7 @@ deployment must train on consented, real data only.
 import argparse
 import csv
 import hashlib
+import json
 import math
 import os
 import sys
@@ -20,7 +28,7 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from app import db, engine, features, models  # noqa: E402
+from app import ai_review, db, engine, explain, features, models  # noqa: E402
 
 DAY = 86400
 
@@ -148,9 +156,166 @@ def evaluate(days):
     print("\nSynthetic data only: this checks that the software reacts as designed, not clinical accuracy.")
 
 
+# ---------------------------------------------------------------- Gemini fine-tuning (Vertex AI)
+CHECK_NEXT = {
+    "heart_strain": ["Ask about breathlessness, ankle swelling or needing more pillows at night", "Check today's weight"],
+    "respiratory": ["Ask about cough, breathlessness or fever", "Re-check oxygen while sitting still"],
+    "infection": ["Ask about fever, burning urine or cough", "Make sure they are drinking water"],
+    "mobility_decline": ["Ask about pain, dizziness or low mood", "Check if they are eating normally"],
+    "dementia_wandering": ["Check doors and night lighting", "Note what time they leave and tell their doctor"],
+    "none": [],
+}
+PATHWAY_OF = {"Lakshmi": "heart_strain", "Shankar": "dementia_wandering"}
+
+
+def _label(elder, result, t, now):
+    """Target answer for one replayed assessment, or None when the right answer is not clear.
+    Real elders: family feedback on alerts in the next 12 h. Synthetic: the persona's known story."""
+    keys = {s["key"] for s in result["signals"]}
+    if not elder["simulated"]:
+        fb = db.query("SELECT level, feedback FROM alerts WHERE elder_id = ? AND feedback IS NOT NULL AND ts >= ? AND ts < ?",
+                      (elder["id"], t, t + 12 * 3600), name=db.shard_of(elder["id"]))
+        if not fb:
+            return None
+        useful = [a["level"] for a in fb if a["feedback"] == "useful"]
+        if useful:
+            return ("red" if any(lv in ("red", "sos") for lv in useful) else "yellow"), "other"
+        return "green", "none"
+    gt = GROUND_TRUTH.get(elder["name"])
+    if gt is None:
+        return None
+    days_ago = (now - t) / DAY
+    if gt["onset_days_ago"] is None or days_ago >= gt["onset_days_ago"]:
+        return ("green", "none") if result["state"] in ("green", "yellow") else None    # stable: teach "as usual"
+    if keys & gt["kinds"]:
+        return "red", PATHWAY_OF.get(elder["name"], "other")
+    return None                                         # after onset but no visible evidence yet: ambiguous, skip
+
+
+def _target(result, risk, pathway):
+    findings = [s for s in result["signals"] if s["key"] != "ai_review"]
+    if risk == "green":
+        reasons = ["Readings are within this person's usual range for the time of day."]
+        msg = "Everything looks as usual today. No action is needed."
+    else:
+        reasons = [f"{s['title']}. {s['detail']}"[:300] for s in findings[:3]]
+        msg = explain.template(findings)
+    return {"risk": risk, "confidence": 0.9, "pathway": pathway, "reasons": reasons,
+            "family_message": msg, "check_next": CHECK_NEXT.get(pathway, [])[:3]}
+
+
+def gemini_dataset(out_dir, days, real_only, step_h):
+    now = db.now()
+    os.makedirs(out_dir, exist_ok=True)
+    paths = {k: os.path.join(out_dir, f"gemini_{k}.jsonl") for k in ("train", "val")}
+    counts = {"train": 0, "val": 0}
+    risks = {}
+    with open(paths["train"], "w", encoding="utf-8") as ft, open(paths["val"], "w", encoding="utf-8") as fv:
+        for e in _elders(real_only):
+            for i in range(int(days * 24 / step_h)):
+                t = now - int(i * step_h * 3600)
+                r = engine.assess(e, now=t)
+                if r["state"] == "insufficient":
+                    continue
+                lab = _label(e, r, t, now)
+                if lab is None:
+                    continue
+                case = ai_review.build_case(e, r)
+                examples = [] if e["simulated"] else ai_review.feedback_examples(e["id"], before=t)
+                target = _target(r, *lab)
+                allowed = ai_review.allowed_numbers(case)
+                if not all(ai_review.grounded(x, allowed) for x in target["reasons"]):
+                    continue                            # never teach an answer with a number not in the input
+                line = {"systemInstruction": {"role": "system", "parts": [{"text": ai_review.SYSTEM}]},
+                        "contents": [{"role": "user", "parts": [{"text": ai_review.prompt_text(case, examples)}]},
+                                     {"role": "model", "parts": [{"text": json.dumps(target, ensure_ascii=False)}]}]}
+                split = "val" if int(hashlib.sha256(f"{e['id']}:{t}".encode()).hexdigest(), 16) % 5 == 0 else "train"
+                (fv if split == "val" else ft).write(json.dumps(line, ensure_ascii=False) + "\n")
+                counts[split] += 1
+                risks[lab[0]] = risks.get(lab[0], 0) + 1
+    print(f"Wrote {counts['train']} training and {counts['val']} validation examples -> {out_dir}")
+    print(f"Labels: {risks}. De-identified: no names, phones or coordinates.")
+    if counts["train"] < 100:
+        print("Note: Vertex AI recommends at least 100 training examples. Add real, consented data or more days.")
+    print("Next: upload both files to a Cloud Storage bucket, then: python train.py gemini-tune --train-uri gs://...")
+    return counts
+
+
+def _vertex_client():
+    from app import gemini
+    if not gemini.VERTEX or not os.environ.get("GOOGLE_CLOUD_PROJECT"):
+        sys.exit("Set NN_GEMINI_VERTEX=1, GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION, and sign in with "
+                 "`gcloud auth application-default login`. Tuning runs on Vertex AI, not with an API key.")
+    try:
+        return gemini.client()
+    except ImportError:
+        sys.exit("Install the Gemini package first: pip install -r requirements-gemini.txt")
+
+
+def gemini_tune(train_uri, val_uri, base, epochs):
+    from google.genai import types
+    client = _vertex_client()
+    cfg = types.CreateTuningJobConfig(
+        tuned_model_display_name="nammanaadi-review", epoch_count=epochs,
+        validation_dataset=types.TuningValidationDataset(gcs_uri=val_uri) if val_uri else None)
+    job = client.tunings.tune(base_model=base, training_dataset=types.TuningDataset(gcs_uri=train_uri), config=cfg)
+    print(f"Tuning job started: {job.name}\nState: {job.state}\nCheck it with: python train.py gemini-status --job {job.name}")
+
+
+def gemini_status(job_name):
+    job = _vertex_client().tunings.get(name=job_name)
+    print(f"State: {job.state}")
+    if job.error:
+        print(f"Error: {job.error}")
+    tm = job.tuned_model
+    if tm and (tm.endpoint or tm.model):
+        print(f"Done. Put this in platform/.env:\nNN_GEMINI_TUNED_MODEL={tm.endpoint or tm.model}")
+
+
+def gemini_eval(path, limit):
+    from app import gemini
+    if not gemini.configured():
+        sys.exit("Gemini is not configured: install requirements-gemini.txt and set GEMINI_API_KEY in platform/.env")
+    n = ok = grounded = failed = 0
+    confusion = {}
+    with open(path, encoding="utf-8") as fh:
+        for raw in fh:
+            if n >= limit:
+                break
+            ex = json.loads(raw)
+            prompt = ex["contents"][0]["parts"][0]["text"]
+            want = json.loads(ex["contents"][1]["parts"][0]["text"])["risk"]
+            case = json.loads(prompt)["case"]
+            got = ai_review.validate(gemini.generate_json(ai_review.SYSTEM, prompt, ai_review.SCHEMA), case)
+            n += 1
+            if got is None:
+                failed += 1
+                continue
+            ok += got["risk"] == want
+            grounded += got["grounded"] or got["risk"] == "green"
+            confusion[(want, got["risk"])] = confusion.get((want, got["risk"]), 0) + 1
+    answered = n - failed
+    lo, hi = wilson(ok, answered)
+    print(f"Model {gemini.model_name()}: {ok}/{answered} risk levels correct ({ok / max(answered, 1):.0%}, "
+          f"95% CI {lo:.0%}-{hi:.0%}); {failed} failed calls; grounded answers {grounded}/{answered}.")
+    for (w, g), c in sorted(confusion.items()):
+        print(f"  expected {w:6} got {g:6} x{c}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["population", "export", "evaluate", "stats"])
+    ap.add_argument("cmd", choices=["population", "export", "evaluate", "stats",
+                                    "gemini-dataset", "gemini-tune", "gemini-status", "gemini-eval"])
+    here = os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--out-dir", default=os.path.join(here, "data"))
+    ap.add_argument("--step-hours", type=float, default=6)
+    ap.add_argument("--train-uri")
+    ap.add_argument("--val-uri")
+    ap.add_argument("--base", default=os.environ.get("NN_GEMINI_TUNE_BASE", "gemini-2.5-flash"))
+    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--job")
+    ap.add_argument("--file", default=os.path.join(here, "data", "gemini_val.jsonl"))
+    ap.add_argument("--limit", type=int, default=50)
     ap.add_argument("--out", default="dataset.csv")
     ap.add_argument("--real-only", action="store_true")
     ap.add_argument("--salt", default=os.environ.get("NN_EXPORT_SALT", "change-me"))
@@ -163,6 +328,18 @@ if __name__ == "__main__":
         export(a.out, a.real_only, a.salt)
     elif a.cmd == "evaluate":
         evaluate(a.days)
+    elif a.cmd == "gemini-dataset":
+        gemini_dataset(a.out_dir, a.days, a.real_only, a.step_hours)
+    elif a.cmd == "gemini-tune":
+        if not a.train_uri:
+            sys.exit("--train-uri gs://bucket/gemini_train.jsonl is required")
+        gemini_tune(a.train_uri, a.val_uri, a.base, a.epochs)
+    elif a.cmd == "gemini-status":
+        if not a.job:
+            sys.exit("--job is required")
+        gemini_status(a.job)
+    elif a.cmd == "gemini-eval":
+        gemini_eval(a.file, a.limit)
     else:
         for s in db.stats()["per_shard"]:
             print(f"shard {s['shard']}: {s['elders']} elders, {s['readings']} readings, {s['bytes'] // 1024} KB")

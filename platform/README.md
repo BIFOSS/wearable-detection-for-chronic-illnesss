@@ -84,7 +84,9 @@ Tests:
 | `app/db.py` | **Sharded storage**: `global.db` + `shard_XX.db` by elder, per-shard write locks, rollups ([docs/06](../docs/06-DATA-AND-SHARDING.md)) |
 | `app/features.py` | Person-normalised features shared by engine, models and training |
 | `app/models.py` | Pluggable anomaly model: built-in Isolation Forest (fine-tuned from a population model) or any model API ([docs/07](../docs/07-MODELS-AND-TRAINING.md)) |
-| `app/explain.py` | Family message: template, or Claude (`NN_LLM=claude`) |
+| `app/explain.py` | Family message: template, Gemini (`NN_LLM=gemini`) or Claude (`NN_LLM=claude`) |
+| `app/gemini.py` | Gemini client (API key or Vertex AI); every failure falls back |
+| `app/ai_review.py` | Gemini second opinion: de-identified input, JSON schema, grounding check, hybrid rule |
 | `app/notify.py` | Alert delivery: log + optional SMS/WhatsApp webhook |
 | `app/static/` | The family app: `index.html`, `app.js`, `style.css`, `sw.js`, manifest |
 | `simulate.py` | Synthetic personas, live stream, single events |

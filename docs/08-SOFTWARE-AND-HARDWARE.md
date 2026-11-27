@@ -230,7 +230,17 @@ Copy [`platform/.env.example`](../platform/.env.example) to `platform/.env`. The
 | `NN_MODEL_TIMEOUT` | `3` | Seconds before the built-in model answers | Slow external model |
 | `NN_MODEL_DIR` | `platform/models` | Where `population.joblib` lives | Shared model storage |
 | `NN_EXPORT_SALT` | `change-me` | Salt for de-identified exports | **Always** before exporting |
-| `NN_LLM` | `off` | `claude` = Claude writes family messages (first `pip install -r requirements-claude.txt`) | You have an Anthropic account |
+| `NN_LLM` | `off` | `gemini` = Gemini AI review + family messages (`pip install -r requirements-gemini.txt`); `claude` = Claude family messages (`requirements-claude.txt`) | You have a Gemini or Anthropic key |
+| `GEMINI_API_KEY` | empty | Gemini key from Google AI Studio (billed). Only in `platform/.env` | With `NN_LLM=gemini` |
+| `NN_GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model | Rarely |
+| `NN_GEMINI_THINKING` | `low` | `minimal` / `low` / `medium` / `high` | Deeper reviews |
+| `NN_GEMINI_REVIEW` | `1` | `0` = messages only, no second opinion | Cost |
+| `NN_GEMINI_MIN_CONFIDENCE` | `0.7` | Confidence needed before Gemini can raise green to watch | Fewer or more AI-raised alerts |
+| `NN_GEMINI_MIN_INTERVAL_S` / `NN_GEMINI_REFRESH_S` | `1800` / `21600` | Fewest seconds between reviews / re-review when nothing changed | Cost |
+| `NN_GEMINI_TIMEOUT_S` | `30` | Request timeout | Slow network |
+| `NN_GEMINI_VERTEX`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | `0`, empty, `us-central1` | Use Vertex AI (needed for fine-tuning) | Fine-tuning |
+| `NN_GEMINI_TUNED_MODEL` | empty | Tuned model from `train.py gemini-tune` | After tuning |
+| `NN_GEMINI_TUNE_BASE` | `gemini-2.5-flash` | Base model to tune | Check Google's tunable list |
 | `NN_LLM_MODEL` | `claude-opus-5-5` | Claude model | Rarely |
 | `ANTHROPIC_API_KEY` | empty | Anthropic credential (billed) | With `NN_LLM=claude` |
 | `NN_SMS_WEBHOOK` | empty | Your SMS / WhatsApp gateway adapter URL | Server-side SMS for cloud alerts |

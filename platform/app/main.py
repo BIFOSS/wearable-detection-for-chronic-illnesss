@@ -440,8 +440,14 @@ def accept(body: InviteAccept, user=Depends(auth.current_user)):
     if not inv:
         raise HTTPException(404, "Invite code not found or expired")
     with db.tx() as con:
-        con.execute("INSERT OR IGNORE INTO memberships(user_id, elder_id, role) VALUES (?,?,?)",
-                    (user["id"], inv["elder_id"], inv["role"]))
+        old = con.execute("SELECT role FROM memberships WHERE user_id = ? AND elder_id = ?",
+                          (user["id"], inv["elder_id"])).fetchone()
+        if old is None:
+            con.execute("INSERT INTO memberships(user_id, elder_id, role) VALUES (?,?,?)",
+                        (user["id"], inv["elder_id"], inv["role"]))
+        elif auth.ROLE_RANK[inv["role"]] > auth.ROLE_RANK[old["role"]]:      # an invite can upgrade, never downgrade
+            con.execute("UPDATE memberships SET role = ? WHERE user_id = ? AND elder_id = ?",
+                        (inv["role"], user["id"], inv["elder_id"]))
         con.execute("DELETE FROM invites WHERE code = ?", (inv["code"],))
     return {"elder_id": inv["elder_id"]}
 

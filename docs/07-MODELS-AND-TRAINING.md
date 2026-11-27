@@ -10,7 +10,8 @@ Code: [`platform/app/models.py`](../platform/app/models.py) · [`features.py`](.
 |---|---|---|---|
 | **Rules + statistics** | Safety alerts, baseline, drift, NEWS2, pathways | Built in (`engine.py`) | — (kept in every setup: safety never depends on a model) |
 | **Anomaly model** | "Is this pattern unusual for this person?" | Isolation Forest, fine-tuned from a population model | **Any model behind an API** (`NN_MODEL=http`) |
-| **Explanation** | How the alert is worded for the family | Template | **Claude** (`NN_LLM=claude`) in English or Kannada |
+| **AI review** | Second opinion on each assessment; can raise green to watch, never lowers | Off | **Gemini** (`NN_LLM=gemini`), fine-tunable on Vertex AI (§5) |
+| **Explanation** | How the alert is worded for the family | Template | **Gemini** (`NN_LLM=gemini`) or **Claude** (`NN_LLM=claude`) |
 
 ---
 
@@ -109,7 +110,99 @@ Columns: `subject` (salted hash), `ts`, the 7 features, `device_status`, `label_
 
 ---
 
-## 5. Claude for family-friendly explanations (optional)
+## 5. Google Gemini: AI review, family messages and fine-tuning
+
+### 5.1 Who decides what (hybrid design)
+| Decision | Made by | Gemini's role |
+|---|---|---|
+| SOS: fall, SOS button | Band + numeric engine | None. Never waits for Gemini |
+| Red: wandering, low oxygen, heart-strain / breathing / infection patterns | Numeric engine | Can disagree in the app, can never lower or cancel |
+| Watch (yellow) | Numeric engine **or Gemini** | Can raise a green assessment to watch, when it sees a combination no single rule caught |
+| Family message | Gemini (fallback: template) | Writes 2–3 calm sentences, checked for invented numbers |
+
+A language model reading raw numbers can invent findings, so Gemini never gets the last word on safety. It gives a second opinion on numbers the engine has already checked.
+
+### 5.2 How a review works ([`platform/app/ai_review.py`](../platform/app/ai_review.py))
+1. **Input, de-identified.** Gemini gets the engine's own output and nothing that identifies the person:
+   - the state, the findings and the z-scores against this person's usual values;
+   - CUSUM drift, NEWS2, activity ratio and wandering counts;
+   - the last 24 hourly medians;
+   - age as a 10-year band and the known conditions.
+
+   It gets no name, phone or coordinates.
+2. **Structured output.** The answer must match a JSON schema:
+   - `risk` green / yellow / red;
+   - `confidence` 0–1;
+   - `pathway`, one of 9;
+   - up to 4 `reasons`, a `family_message`, and up to 3 `check_next` items.
+3. **Grounding check.** Every number in a reason must appear in the input; rounding is allowed, as are 0–24 counts for hours, days and nights. A reason with an invented number is dropped. A review with no grounded reason cannot raise anything, and the app shows how many reasons were removed.
+4. **Hybrid rule.** Gemini raises the assessment to watch only when all of these hold:
+   - the engine said green;
+   - the person has a baseline;
+   - the review describes the current picture;
+   - Gemini's risk is yellow or red with confidence ≥ `NN_GEMINI_MIN_CONFIDENCE` (0.7).
+
+   Even then the result is watch, never red.
+5. **Cost and timing.**
+   - Gemini runs on its own threads, never on the alert path.
+   - At most one request per person every 30 min, and only when the picture changes (state, findings, z rounded to 0.5), or every 6 h.
+   - The 30-minute wait does not apply when the engine state gets worse.
+6. **Failure.** No package, no key, a timeout, a quota limit, a blocked answer or invalid JSON all lead to the same result: engine only, plus the template message.
+
+### 5.3 Turning it on
+```powershell
+.venv\Scripts\python -m pip install -r requirements-gemini.txt
+```
+Then in `platform/.env` (never in code or git): `NN_LLM=gemini` and `GEMINI_API_KEY=<your key from Google AI Studio>`.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `NN_GEMINI_MODEL` | `gemini-3.8-flash` | Stable model for reviews and messages |
+| `NN_GEMINI_THINKING` | `low` | `minimal` / `low` / `medium` / `high` |
+| `NN_GEMINI_REVIEW` | `1` | `0` = messages only, no second opinion |
+| `NN_GEMINI_MIN_CONFIDENCE` | `0.7` | Needed before Gemini can raise to watch |
+
+### 5.4 Fine-tuning
+Two levels; the first works with only the API key.
+
+**a) Per-person tuning with the API key (live).**
+- Every request carries this person's past alerts and the family's verdict (useful or false alarm), plus their feedback sensitivity.
+- Gemini is told to be more careful with patterns the family called false alarms, and more sensitive to ones they found useful.
+- Each person's reviews adapt from their first piece of feedback, with no training job.
+
+**b) Supervised fine-tuning of Gemini weights on Vertex AI.** Google offers weight tuning for Gemini on Vertex AI only, which needs a Google Cloud project with billing, not just an API key.
+```powershell
+.venv\Scripts\python train.py gemini-dataset
+```
+This writes `data/gemini_train.jsonl` and `data/gemini_val.jsonl` in the Vertex format (`systemInstruction` + `user` / `model` turns). The user turn is byte-for-byte the live review prompt, so a tuned model sees in production exactly what it saw in training.
+- **Labels, real elders:** family feedback on alerts in the next 12 h (useful means watch or red; false alarm means green).
+- **Labels, synthetic personas:** their known story.
+- **Ambiguous windows are skipped:** after the change starts but before any evidence shows.
+- Every target reason passes the same grounding check.
+- 80/20 train/validation split.
+
+Upload both files to a Cloud Storage bucket. Then set `NN_GEMINI_VERTEX=1`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, and sign in with `gcloud auth application-default login`:
+```powershell
+.venv\Scripts\python train.py gemini-tune --train-uri gs://<bucket>/gemini_train.jsonl --val-uri gs://<bucket>/gemini_val.jsonl
+```
+```powershell
+.venv\Scripts\python train.py gemini-status --job <job name>
+```
+When the job finishes, put the printed `NN_GEMINI_TUNED_MODEL=...` in `platform/.env`; reviews then use the tuned model. Base model: `NN_GEMINI_TUNE_BASE` (default `gemini-2.5-flash`). Check Google's current list of tunable models before you start.
+
+Measure any model, base or tuned, on the held-out file:
+```powershell
+.venv\Scripts\python train.py gemini-eval
+```
+It reports the share of correct risk levels with a 95% Wilson interval, a confusion table and the grounding rate.
+
+**Honest limits.**
+- The demo dataset is about 160 examples from 3 synthetic personas. That is enough to check the pipeline end to end, not to claim clinical accuracy.
+- Real tuning needs consented data from real elders, labelled by family feedback and clinicians (the Nitte pilot).
+
+---
+
+## 6. Claude for family-friendly explanations (optional alternative)
 
 | Item | Setting |
 |---|---|
@@ -125,7 +218,7 @@ The numeric engine makes every decision; Claude only words it. Each Claude call 
 
 ---
 
-## 6. Roadmap for better models
+## 7. Roadmap for better models
 
 | Stage | Model | Needs |
 |---|---|---|

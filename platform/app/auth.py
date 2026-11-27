@@ -1,4 +1,5 @@
-"""Accounts: PBKDF2-SHA256 password hashes, random session tokens in HttpOnly cookies."""
+"""Accounts: PBKDF2-SHA256 password hashes, random session tokens in HttpOnly cookies.
+The database keeps only a SHA-256 of each session token, so a leaked database cannot log anyone in."""
 import hashlib
 import hmac
 import secrets
@@ -27,18 +28,22 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def _token_id(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def create_session(user_id: int, user_agent: str = "") -> str:
     token = secrets.token_urlsafe(32)
     with db.tx() as con:
         con.execute("DELETE FROM sessions WHERE expires < ?", (db.now(),))
         con.execute("INSERT INTO sessions(token, user_id, expires, created_at, user_agent) VALUES (?,?,?,?,?)",
-                    (token, user_id, db.now() + SESSION_DAYS * 86400, db.now(), user_agent[:200]))
+                    (_token_id(token), user_id, db.now() + SESSION_DAYS * 86400, db.now(), user_agent[:200]))
     return token
 
 
 def drop_session(token: str):
     with db.tx() as con:
-        con.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        con.execute("DELETE FROM sessions WHERE token = ?", (_token_id(token),))
 
 
 def current_user(request: Request) -> dict:
@@ -46,7 +51,7 @@ def current_user(request: Request) -> dict:
     if not token:
         raise HTTPException(401, "Please log in")
     user = db.one("""SELECT u.id, u.name, u.email, u.phone, u.lang FROM sessions s JOIN users u ON u.id = s.user_id
-                     WHERE s.token = ? AND s.expires > ?""", (token, db.now()))
+                     WHERE s.token = ? AND s.expires > ?""", (_token_id(token), db.now()))
     if not user:
         raise HTTPException(401, "Session expired, please log in again")
     return user

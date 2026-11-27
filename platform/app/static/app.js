@@ -316,6 +316,24 @@ async function viewElder(id, tab = "overview") {
   if (tab === "overview" || tab === "alerts") refreshTimer = setInterval(render, 30000);
 }
 
+// Gemini second opinion. The engine decides SOS/red; the review can only raise green to "watch".
+function aiReviewCard(a) {
+  const r = a.ai_review;
+  if (!r) return "";
+  const word = { green: "As usual", yellow: "Worth a check today", red: "Ask a doctor today" };
+  return `<div class="card"><div class="panel-head"><h2>AI review (Gemini)</h2><span class="ico">${IC.chip}</span></div>
+    <div class="kv">
+      <span>Second opinion</span><span>${pill(r.risk)} <b>${esc(word[r.risk] || r.risk)}</b> · confidence ${Math.round((r.confidence || 0) * 100)}%</span>
+      <span>Pattern</span><span>${esc(String(r.pathway || "-").replace(/_/g, " "))}</span>
+      <span>Agrees with the engine</span><span>${r.agrees ? "Yes" : "No"}${r.raised ? " · raised this to watch" : ""}${r.current ? "" : " · picture has changed since"}</span>
+      <span>Model</span><span>${esc(r.model || "-")} · ${ago(r.ts)}</span>
+    </div>
+    ${r.reasons?.length ? `<ul class="signals">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${r.check_next?.length ? `<p class="hint"><b>Check:</b> ${r.check_next.map(esc).join(" · ")}</p>` : ""}
+    <p class="hint">Numbers are checked against the readings${r.dropped_reasons ? `; ${r.dropped_reasons} unsupported reason(s) removed` : ""}.
+      The AI review can never cancel or lower a safety alert.</p></div>`;
+}
+
 async function tabOverview(el, e, a) {
   const [r, link] = await Promise.all([api(`/api/elders/${e.id}/readings?hours=24`), api(`/api/elders/${e.id}/link`).catch(() => null)]);
   const l = a.latest || {};
@@ -353,6 +371,7 @@ async function tabOverview(el, e, a) {
             <span>Family message written by</span><span>${esc(a.explain?.source || "-")}</span>
             <span>Overall concern score</span><span><b>${a.score ?? "-"}/100</b></span></div>`}
       </div>
+      ${aiReviewCard(a)}
       <div class="card"><div class="panel-head"><h2>${esc(t("wandering"))}</h2><span class="ico">${IC.compass}</span></div><div class="kv">
         <span>Safe-zone radius</span><span>${e.radius_m} m (night ${Math.round(e.radius_m / 2)} m)</span>
         <span>Night exits, last 7 days</span><span><b>${dm.night_exits_7d ?? "-"}</b> (week before: ${dm.night_exits_prev_7d ?? "-"})</span>

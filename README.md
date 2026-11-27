@@ -19,7 +19,7 @@ It is an early warning, not a diagnosis.
 | The brief asks for | NammaNaadi |
 |---|---|
 | **Personal baseline** | Each elder's usual range by time of day, from their last 14 days |
-| **Anomaly detection** | Lasting-change tests (CUSUM, ≥ 6 h) + per-person **Isolation Forest**, fine-tuned from a population model |
+| **Anomaly detection** | Lasting-change tests (CUSUM, ≥ 6 h) + per-person **Isolation Forest**, fine-tuned from a population model + optional **Gemini** second opinion |
 | **Early alerts to users and caregivers** | Band: buzzer, vibration, SMS and calls. App: SOS / red / watch alerts that say why, to every family member |
 | **Simple health dashboard** | Status in plain words, trends with the usual range, a "first noticed" timeline, a map, and alerts |
 
@@ -71,6 +71,8 @@ Copy-Item .env.example .env
 .venv\Scripts\python run.py
 ```
 
+Optional, Gemini AI review: `.venv\Scripts\python -m pip install -r requirements-gemini.txt`, then set `NN_LLM=gemini` and `GEMINI_API_KEY=` in `platform/.env` ([how it works](docs/07-MODELS-AND-TRAINING.md#5-google-gemini-ai-review-family-messages-and-fine-tuning)).
+
 Open http://localhost:8000 and log in with the demo account `demo@example.com` / `demo-pass-2026`. It has synthetic data only.
 
 Run the band in the simulator: [docs/00-BENCHTWIN-BUILD-GUIDE.md](docs/00-BENCHTWIN-BUILD-GUIDE.md) (§5 wiring, §6.1 sending BenchTwin data to the app).
@@ -120,7 +122,7 @@ Tests:
 |---|---|
 | Band | ESP32 / Arduino Uno, MPU-6050, HMC5883L, NEO-6M GPS, SIM800L, MAX30102, DS18B20, OLED; simulated in BenchTwin |
 | Server | Python, FastAPI, SQLite in shards (PostgreSQL + Citus in production) |
-| AI | NumPy, scikit-learn Isolation Forest, CUSUM, EWMA, NEWS2; optional Claude for plain-language messages |
+| AI | NumPy, scikit-learn Isolation Forest, CUSUM, EWMA, NEWS2; **Google Gemini** AI review + family messages (fine-tunable on Vertex AI); optional Claude |
 | App | HTML, CSS and JavaScript (installable web app), Chart.js, Leaflet + OpenStreetMap |
 
 ## What is real and what is simulated
@@ -129,7 +131,7 @@ Tests:
   - elder histories are synthetic personas;
   - knobs stand in for the pulse sensor in BenchTwin;
   - SMS and calls are simulated there;
-  - Claude is off by default.
+  - Gemini and Claude are off by default (the demo runs without any API key).
 
 No real patient data is used. Details: [docs/09-SUBMISSION.md §5](docs/09-SUBMISSION.md#5-what-is-real-and-what-is-mocked-say-this-to-the-jury).
 
