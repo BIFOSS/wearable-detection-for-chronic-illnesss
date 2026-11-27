@@ -110,7 +110,7 @@ void takeReading() {
   Serial.print(hasTemp ? tempC : 0.0f, 2); Serial.print(','); Serial.print(stepsSinceReading); Serial.print(',');
   if (posSrc != 'N') {
     Serial.print(estLat, 6); Serial.print(','); Serial.print(estLon, 6); Serial.print(',');
-    Serial.print(homeLat != 0 || homeLon != 0 ? (int)homeDistM : 0);
+    Serial.print(homeLat != 0 || homeLon != 0 ? (long)min(homeDistM, 500000.0f) : 0L);   // server range: 0-500 km
   } else Serial.print(",,");
   Serial.print(','); Serial.print(status); Serial.println(';');
   stepsSinceReading = 0;
@@ -262,7 +262,6 @@ void setup() {
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
   Serial.begin(115200);
-  gpsSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
   Wire.begin(PIN_SDA, PIN_SCL);
   randomSeed(micros() ^ (analogRead(PIN_POT_HR) << 8) ^ analogRead(PIN_POT_O2));
   for (int i = 0; i < 6; i++) bootId[i] = ALNUM[random(36)];
@@ -273,6 +272,7 @@ void setup() {
   tempSensor.begin(); tempSensor.setWaitForConversion(false);
   hasTemp = tempSensor.getDeviceCount() > 0;
   if (hasTemp) tempSensor.requestTemperatures();
+  gpsSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);   // after the IMU calibration, so no GPS bytes pile up
 
   Serial.print("NammaNaadi sim boot "); Serial.print(bootId);
   Serial.print(" IMU "); Serial.print(hasImu);
