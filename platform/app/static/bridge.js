@@ -155,7 +155,7 @@ function nnBridge(cfg) {
     } catch (e) {
       if (e.key) { state.mode = "stopped"; paint("The server did not accept the device key. Copy a fresh bookmark from the app.", "#d0202f"); }
       else if (e.wait) { state.wait = Date.now() + e.wait * 1000; paint("Server asked to slow down. Retrying in " + e.wait + " s. Nothing is lost.", "#a55f00"); }
-      else { state.mode = "needs-window"; paint("This browser blocks benchtwin.com from reaching your server directly. Click the button below once.", "#a55f00"); }
+      else { state.mode = "needs-window"; paint("The browser blocked the direct link to your server (local network permission or certificate). Click the button below once.", "#a55f00"); }
     } finally { state.busy = state.mode === "window" && state.pending ? true : false; }
   }
   function onMessage(ev) {
@@ -181,6 +181,13 @@ function nnBridge(cfg) {
   };
 
   window.__nnBridge = { show() { box.style.display = "block"; }, state };
+  // BenchTwin's page only allows connections to https addresses (its Content-Security-Policy),
+  // so an http server (e.g. http://localhost:8000) can never be reached directly: go straight to the relay.
+  if (!/^https:/i.test(server)) {
+    state.mode = "needs-window";
+    paint("BenchTwin only connects to https addresses, so readings go through a small relay window. " +
+          "Click the button once (Chrome or Edge on a computer; allow pop-ups for benchtwin.com).", "#a55f00");
+  } else
   paint(state.queue.length ? "Resuming with " + state.queue.length + " queued readings." : "Starting...", "#8b8b97");
   state.timer = setInterval(() => { scan(); pump(); }, 1000);
   scan(); pump();
