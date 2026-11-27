@@ -230,7 +230,10 @@ Copy [`platform/.env.example`](../platform/.env.example) to `platform/.env`. The
 | `NN_MODEL_TIMEOUT` | `3` | Seconds before the built-in model answers | Slow external model |
 | `NN_MODEL_DIR` | `platform/models` | Where `population.joblib` lives | Shared model storage |
 | `NN_EXPORT_SALT` | `change-me` | Salt for de-identified exports | **Always** before exporting |
-| `NN_LLM` | `off` | `gemini` = Gemini AI review + family messages (`pip install -r requirements-gemini.txt`); `claude` = Claude family messages (`requirements-claude.txt`) | You have a Gemini or Anthropic key |
+| `NN_LLM` | `off` | `openrouter` = AI review + family messages through OpenRouter (no extra package); `gemini` = the same through Google Gemini (`pip install -r requirements-gemini.txt`); `claude` = Claude family messages (`requirements-claude.txt`) | You have a Gemini or Anthropic key |
+| `OPENROUTER_API_KEY` | empty | OpenRouter key (billed per request). Only in `platform/.env` | With `NN_LLM=openrouter` |
+| `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | Any OpenRouter model with structured outputs | Another model |
+| `NN_LLM_REVIEW` | `1` | `0` = messages only, no second-opinion review | Cost |
 | `GEMINI_API_KEY` | empty | Gemini key from Google AI Studio (billed). Only in `platform/.env` | With `NN_LLM=gemini` |
 | `NN_GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model | Rarely |
 | `NN_GEMINI_THINKING` | `low` | `minimal` / `low` / `medium` / `high` | Deeper reviews |

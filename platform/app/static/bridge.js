@@ -92,6 +92,8 @@ function nnBridge(cfg) {
     const text = monitorText();
     if (text === state.lastText) return;
     state.lastText = text;
+    const queuedBefore = state.queue.length, firstScan = !state.scanned;
+    state.scanned = true;
     let m;
     const v2 = /NN2,([A-Za-z0-9]{1,16}),(\d+),([^;\n]*);/g;
     while ((m = v2.exec(text))) enqueue(m[1], Number(m[2]), m[3].split(","), m[0]);
@@ -103,6 +105,10 @@ function nnBridge(cfg) {
       if (!state.v1Boot || first < state.v1Last - 5) state.v1Boot = randomBoot();   // simulation restarted
       v1Lines.forEach((x) => enqueue(state.v1Boot, Number(x[1]), x[2].split(","), x[0]));
       state.v1Last = Number(v1Lines[v1Lines.length - 1][1]);
+    }
+    if (firstScan) {               // lines already on the monitor when the bridge started: space them 10 s apart
+      const back = state.queue.slice(queuedBefore), now = Math.floor(Date.now() / 1000);
+      back.forEach((q, i) => { q.r.ts = now - (back.length - 1 - i) * 10; });
     }
     if (!state.queue.length && !state.sent) paint("Waiting for NN2 lines. Start the simulation in BenchTwin.", "#a55f00");
     persist();

@@ -25,7 +25,7 @@ import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from . import db, gemini
+from . import db, gemini, llm  # noqa: F401  (gemini kept for tests and tuning)
 
 RANK = {"insufficient": 0, "green": 1, "yellow": 2, "red": 3, "sos": 4}
 MIN_INTERVAL_S = int(os.environ.get("NN_GEMINI_MIN_INTERVAL_S", "1800"))
@@ -76,8 +76,8 @@ _inflight_lock = threading.Lock()
 
 
 def enabled():
-    return (os.environ.get("NN_LLM", "off") == "gemini" and os.environ.get("NN_GEMINI_REVIEW", "1") != "0"
-            and gemini.configured())
+    review_on = os.environ.get("NN_LLM_REVIEW", os.environ.get("NN_GEMINI_REVIEW", "1")) != "0"
+    return llm.name() in llm.REVIEW_PROVIDERS and review_on and llm.configured()
 
 
 # ---------------------------------------------------------------- input
@@ -275,7 +275,7 @@ def prompt_text(case, examples):
 
 
 def ask(case, examples):
-    return validate(gemini.generate_json(SYSTEM, prompt_text(case, examples), SCHEMA), case)
+    return validate(llm.generate_json(SYSTEM, prompt_text(case, examples), SCHEMA), case)
 
 
 def stored(elder_id):
@@ -300,7 +300,7 @@ def _run(elder, result, on_done):
         case = build_case(elder, result)
         review = ask(case, feedback_examples(eid))
         base = {"ts": int(result["ts"]), "sig": signature(result), "engine_state": _engine_state(result),
-                "model": gemini.model_name()}
+                "model": llm.model_name()}
         _save(eid, {**base, **review} if review else {**base, "failed": True})
         if review and on_done:
             on_done(eid)

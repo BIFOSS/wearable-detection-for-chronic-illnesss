@@ -322,7 +322,7 @@ def process_elder(elder_id, now=None):
     ai_review.apply(result, ai_review.stored(elder_id))     # hybrid rule: can only raise green to yellow
     if result["state"] in ("yellow", "red", "sos"):
         msg = result.pop("review_message", None)
-        result["explain"] = ({"text": msg, "source": f"gemini ({ai_review.gemini.model_name()})"} if msg
+        result["explain"] = ({"text": msg, "source": ai_review.llm.model_name()} if msg
                              else explain.explain(result["signals"]))
     result.pop("review_message", None)
     _store(elder, result)

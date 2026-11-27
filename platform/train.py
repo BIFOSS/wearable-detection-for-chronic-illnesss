@@ -273,9 +273,11 @@ def gemini_status(job_name):
 
 
 def gemini_eval(path, limit):
-    from app import gemini
-    if not gemini.configured():
-        sys.exit("Gemini is not configured: install requirements-gemini.txt and set GEMINI_API_KEY in platform/.env")
+    """Scores the AI service the app uses (NN_LLM=openrouter or gemini) on the held-out examples."""
+    from app import llm
+    if not llm.configured():
+        sys.exit("No AI service configured: set NN_LLM=openrouter + OPENROUTER_API_KEY "
+                 "(or NN_LLM=gemini + GEMINI_API_KEY) in platform/.env")
     n = ok = grounded = failed = 0
     confusion = {}
     with open(path, encoding="utf-8") as fh:
@@ -286,7 +288,7 @@ def gemini_eval(path, limit):
             prompt = ex["contents"][0]["parts"][0]["text"]
             want = json.loads(ex["contents"][1]["parts"][0]["text"])["risk"]
             case = json.loads(prompt)["case"]
-            got = ai_review.validate(gemini.generate_json(ai_review.SYSTEM, prompt, ai_review.SCHEMA), case)
+            got = ai_review.validate(llm.generate_json(ai_review.SYSTEM, prompt, ai_review.SCHEMA), case)
             n += 1
             if got is None:
                 failed += 1
@@ -296,7 +298,7 @@ def gemini_eval(path, limit):
             confusion[(want, got["risk"])] = confusion.get((want, got["risk"]), 0) + 1
     answered = n - failed
     lo, hi = wilson(ok, answered)
-    print(f"Model {gemini.model_name()}: {ok}/{answered} risk levels correct ({ok / max(answered, 1):.0%}, "
+    print(f"Model {llm.model_name()}: {ok}/{answered} risk levels correct ({ok / max(answered, 1):.0%}, "
           f"95% CI {lo:.0%}-{hi:.0%}); {failed} failed calls; grounded answers {grounded}/{answered}.")
     for (w, g), c in sorted(confusion.items()):
         print(f"  expected {w:6} got {g:6} x{c}")

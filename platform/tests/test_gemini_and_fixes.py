@@ -223,3 +223,39 @@ def test_new_run_after_silence_is_not_insufficient(client):
     assert client.post("/api/ingest", headers=key, json={"boot": "NEW2", "readings": same_second}).status_code == 200
     res = engine.process_elder(r["id"])
     assert res["state"] != "insufficient" and res["coverage"] >= 0.8, (res["state"], res.get("coverage"))
+
+
+# ---------------------------------------------------------------- OpenRouter provider (offline)
+def test_openrouter_request_and_fallback(monkeypatch):
+    import io
+    import urllib.error
+    from app import openrouter
+    sent = {}
+
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_urlopen(req, timeout=None):
+        sent["body"] = json.loads(req.data)
+        sent["auth"] = req.get_header("Authorization")
+        answer = {"risk": "yellow", "confidence": 0.8, "pathway": "none", "reasons": ["ok"],
+                  "family_message": "Please check on them.", "check_next": []}
+        return Resp(json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]}).encode())
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(openrouter.urllib.request, "urlopen", fake_urlopen)
+    out = openrouter.generate_json("sys", "text", ai_review.SCHEMA)
+    assert out["risk"] == "yellow"
+    b = sent["body"]
+    assert b["provider"]["data_collection"] == "deny" and "temperature" not in b
+    schema = b["response_format"]["json_schema"]["schema"]
+    assert schema["additionalProperties"] is False and set(schema["required"]) == set(schema["properties"])
+    assert sent["auth"] == "Bearer test-key-not-real" and "test-key-not-real" not in json.dumps(b)
+
+    def failing(req, timeout=None):
+        raise urllib.error.HTTPError(openrouter.URL, 404, "x", {}, io.BytesIO(b'{"error":{"message":"no endpoints"}}'))
+    monkeypatch.setattr(openrouter.urllib.request, "urlopen", failing)
+    assert openrouter.generate_json("sys", "text", ai_review.SCHEMA) is None
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    assert not openrouter.configured() and openrouter.generate_text("s", "t") is None

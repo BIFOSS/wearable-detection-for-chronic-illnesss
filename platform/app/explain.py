@@ -1,7 +1,7 @@
 """Plain-language alert explanations for families.
 
 Default: a fixed template (no outside service).
-Optional: Gemini (NN_LLM=gemini, GEMINI_API_KEY; see gemini.py) or Claude writes a short, warm, non-diagnostic message in English or Kannada.
+Optional: OpenRouter (NN_LLM=openrouter, see openrouter.py), Gemini (NN_LLM=gemini, see gemini.py) or Claude writes a short, warm, non-diagnostic message in English or Kannada.
   Install requirements-claude.txt, then enable with NN_LLM=claude and Anthropic credentials (ANTHROPIC_API_KEY, or an `ant auth login` profile).
   Model: NN_LLM_MODEL (default claude-opus-5-5).
 
@@ -12,7 +12,7 @@ import hashlib
 import os
 import threading
 
-PROVIDER = os.environ.get("NN_LLM", "off")              # off | gemini | claude
+PROVIDER = os.environ.get("NN_LLM", "off")              # off | openrouter | gemini | claude
 ENABLED = PROVIDER == "claude"
 MODEL = os.environ.get("NN_LLM_MODEL", "claude-opus-5-5")
 LANGUAGE_NAMES = {   # same set as the app's language picker (static/i18n.js)
@@ -94,14 +94,15 @@ def explain(signals, lang="en"):
         if key in _cache:
             return _cache[key]
     out = None
-    if PROVIDER == "gemini":
-        from . import gemini
-        if gemini.configured():
+    if PROVIDER in ("gemini", "openrouter"):
+        from . import gemini, openrouter
+        p = gemini if PROVIDER == "gemini" else openrouter
+        if p.configured():
             lines = "\n".join(f"- [{s['level']}] {s['title']}: {s['detail']}" for s in signals[:6])
-            text = gemini.generate_text(SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
-                                        f"Alert signals:\n{lines}")
+            text = p.generate_text(SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
+                                   f"Alert signals:\n{lines}")
             if text:
-                out = {"text": text, "source": f"gemini ({gemini.model_name()})"}
+                out = {"text": text, "source": f"{PROVIDER}: {p.model_name()}"}
     if out is None and ENABLED:
         text = _ask_claude(signals, lang)
         if text:

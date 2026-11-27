@@ -150,6 +150,10 @@ A language model reading raw numbers can invent findings, so Gemini never gets t
 6. **Failure.** No package, no key, a timeout, a quota limit, a blocked answer or invalid JSON all lead to the same result: engine only, plus the template message.
 
 ### 5.3 Turning it on
+
+**OpenRouter (one key, many models; no extra package).** In `platform/.env`: `NN_LLM=openrouter`, `OPENROUTER_API_KEY=<your key>` and optionally `OPENROUTER_MODEL` (default `anthropic/claude-haiku-5.5`, any model with structured outputs). Requests ask OpenRouter to use only providers that do not store or train on the data. The review, grounding check and hybrid rule are the same as below.
+
+**Google Gemini directly.**
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-gemini.txt
 ```

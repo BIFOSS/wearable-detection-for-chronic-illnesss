@@ -77,6 +77,7 @@ unsigned long lastAlertMs[4] = {0, 0, 0, 0};
 unsigned long lowO2Since = 0, badHrSince = 0;
 unsigned long tImu = 0, tSec = 0, tReading = 0, btnDown = 0, buzzUntil = 0;
 String cmd = "";
+bool  sosSent = false;                    // the current press already raised an SOS
 
 // ---------------- 4. HELPERS ------------------------
 float distM(float la1, float lo1, float la2, float lo2) {   // equirectangular, fine < 50 km
@@ -229,12 +230,16 @@ void buttonTick() {
   bool down = digitalRead(PIN_BUTTON) == LOW;
   if (down && !btnDown) btnDown = millis();
   if (!down && btnDown) {
-    unsigned long held = millis() - btnDown; btnDown = 0;
+    unsigned long held = millis() - btnDown; btnDown = 0; sosSent = false;
     if (held > 50 && held < 2000 && fall == F_COUNTDOWN) {
       fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); Serial.println("[FALL] cancelled: wearer is OK");
     }
   }
-  if (down && btnDown && millis() - btnDown > 2000) { btnDown = 0; raise(3, "SOS BUTTON PRESSED - needs help."); }
+  if (down && btnDown && !sosSent && millis() - btnDown > 2000) {   // once per press, however long it is held
+    sosSent = true;
+    if (fall == F_COUNTDOWN) { fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); }   // SOS replaces the fall countdown
+    raise(3, "SOS BUTTON PRESSED - needs help.");
+  }
 }
 
 void printStatus() {
