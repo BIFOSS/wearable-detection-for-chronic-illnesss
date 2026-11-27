@@ -158,54 +158,62 @@ Parts that matter only on real hardware stay out of the simulation:
 
 The real band uses the full sketch ([section 7](#7-move-to-a-real-breadboard)).
 
-### Step 0. Open the bench
-1. Go to **https://benchtwin.com** → **Start building** → **Experienced**.
-2. Start a new project and name it `NammaNaadi`. Log in if you want it saved to your account.
+### Fastest: import the ready-made bench (1 minute)
+1. Go to **https://benchtwin.com** → **Start building**.
+2. **File → Share or import a project → Import a project → Choose a file…** and pick [`firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json`](../firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json).
+
+   You get all 8 parts, the 21 wires and the sketch in one step. Circuit checks show **No problems**.
+3. Press **Simulate**.
+
+Build it by hand only if you want to show the wiring step to the judges (Steps 1–3).
 
 ### Step 1. Add the 8 parts
-Use the **Parts** search box. Search the text in the first column and click the matching card.
+Use the **Parts** search box and click the exact card.
 
-| # | Search | Part | Job in the demo |
+| # | Search | Card | Job in the demo |
 |---|---|---|---|
-| 1 | `ESP32` | **ESP32 DevKit V1** (30-pin) | The band's brain |
-| 2 | `GY-87` | **GY-87 10DOF IMU module** | Fall detection, steps, compass for dead reckoning |
-| 3 | `NEO-6M` | **NEO-6M GPS module** | Location, safe zone (Alzheimer's wandering) |
-| 4 | `potentiometer` | **10 kΩ potentiometer** "pulse" | Stands in for the MAX30102 pulse reading |
-| 5 | `potentiometer` | **10 kΩ potentiometer** "SpO2" | Stands in for the MAX30102 oxygen reading |
-| 6 | `DS18B20` | **DS18B20 module** (3-pin, pull-up on board) | Skin temperature |
-| 7 | `push button` | any momentary **push button** | SOS (hold 2 s) / "I am OK" |
-| 8 | `buzzer` | **Active buzzer module** | Fall countdown, SOS and wandering alarm |
+| 1 | `ESP32 DevKit` | **ESP32 DevKit V1** | The band's brain |
+| 2 | `GY-87` | **GY-87 10DOF IMU module** (Motion and IMU) | Fall detection, steps, heading |
+| 3 | `NEO-6M` | **NEO-6M GPS module (GY-GPS6MV2)** | Location, safe zone (Alzheimer's wandering) |
+| 4 | `potentiometer` | **Potentiometer** (Simulated starter parts) | "Pulse" knob: stands in for the MAX30102 |
+| 5 | `potentiometer` | **Potentiometer** (Simulated starter parts) | "SpO2" knob |
+| 6 | `DS18B20` | **DS18B20 temperature sensor module (3-pin breakout)** | Skin temperature |
+| 7 | `button` | **Tactile button** (Simulated starter parts) | SOS (hold 2 s) / "I am OK" |
+| 8 | `active buzzer` | **Active buzzer module 5 V** | Fall countdown, SOS and wandering alarm |
 
-A breadboard is optional. It only makes the shared 3V3 and GND lines tidier.
+Circuit checks call the DS18B20 module "wiring-only". The sketch still reads it in the simulation (`TEMP 1`, 22 °C by default).
 
-### Step 2. Wire it (17 wires)
-Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 5 V on a GPIO or ADC pin.
+### Step 2. Wire it (21 wires, no breadboard)
+Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 5 V on a GPIO or ADC pin. The ESP32 has two ground pins, `GND` and `GND2`, and several wires may share one pin.
 
-| Part pin | ESP32 pin | Note |
-|---|---|---|
-| GY-87 **VCC_IN** / **GND** | **3V3** / **GND** | |
-| GY-87 **SDA** / **SCL** | **GPIO21** / **GPIO22** | I2C |
-| NEO-6M **VCC** / **GND** | **3V3** / **GND** | |
-| NEO-6M **TX** | **GPIO16** (RX2) | NEO-6M RX stays empty |
-| Pot "pulse": ends / wiper | **3V3** and **GND** / **GPIO34** | Input-only ADC pin |
-| Pot "SpO2": ends / wiper | **3V3** and **GND** / **GPIO35** | Input-only ADC pin |
-| DS18B20 **VCC** / **GND** / **DQ** | **3V3** / **GND** / **GPIO15** | |
-| Push button | one leg **GPIO4**, other leg **GND** | Internal pull-up in code |
-| Buzzer **+ / S** / **−** | **GPIO25** / **GND** | |
+| Part pin | ESP32 pin |
+|---|---|
+| GY-87 **VCC**, **GND**, **SDA**, **SCL** | **3V3**, **GND**, **D21**, **D22** |
+| NEO-6M **VCC**, **GND**, **TX** | **3V3**, **GND**, **RX2** (GPIO16). NEO-6M **RX** stays empty |
+| Pulse knob **VCC**, **GND**, **OUT** | **3V3**, **GND**, **D34** |
+| SpO2 knob **VCC**, **GND**, **OUT** | **3V3**, **GND2**, **D35** |
+| DS18B20 **VCC**, **GND**, **DQ** | **3V3**, **GND2**, **D15** |
+| Button leg **1**, leg **2** | **D4**, **GND2** (internal pull-up in code) |
+| Buzzer **VCC**, **I/O**, **GND** | **3V3**, **D25**, **GND2** |
 
-Open **Circuit checks** (right panel) and fix anything it reports.
+Circuit checks (right panel) should say **No problems**, with "GY-87 IMU is ready" and both knobs "ready".
 
 ### Step 3. Code
-1. Click **Code**. Delete the generated code and paste everything from [`firmware/nammanaadi_sim/nammanaadi_sim.ino`](../firmware/nammanaadi_sim/nammanaadi_sim.ino). It has no settings to edit.
+1. Click **Code**. Delete the generated code and paste everything from [`firmware/nammanaadi_sim/nammanaadi_sim.ino`](../firmware/nammanaadi_sim/nammanaadi_sim.ino). There are no settings to edit.
 2. Click **Check**. Expected: `Compiles.`
-3. Click **Upload & simulate**. The Serial monitor shows:
+3. Click **Upload & simulate** (or **Simulate**). The Serial monitor shows:
 
 ```text
-NammaNaadi sim boot Y9P75S IMU 1 MAG 1 TEMP 1
-NN2,Y9P75S,1,78,97,33.40,0,12.971600,77.594600,0,0;
+NammaNaadi sim boot WTQ0UB IMU 1 TEMP 1
+[HOME] set to 37.774930,-122.419416
+NN2,WTQ0UB,1,75,96,22.00,0,37.774930,-122.419416,0,0;
 ```
 
-`IMU 1 MAG 1 TEMP 1` means the GY-87, its compass and the DS18B20 answered. `0` means check that part's wiring. Then one `NN2` reading every 10 s: `NN2,<boot>,<seq>,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;`.
+- `IMU 1 TEMP 1` means the GY-87 and DS18B20 answered.
+- The first GPS fix becomes **home**. BenchTwin's GPS starts at San Francisco. For Bengaluru, set the GPS **Lat / Lng** (e.g. 12.9716 / 77.5946) in the simulation panel, then type `HOME` in the Serial input.
+- After that, one `NN2` reading every 10 s of simulated time: `NN2,<boot>,<seq>,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;`.
+
+The simulation sketch takes its heading from the gyro: BenchTwin does not simulate raw I2C register reads, so the GY-87's compass is used only on the real band. BenchTwin's simulated time can run slower than the clock: wait for the next `NN2` line.
 
 ---
 
@@ -219,22 +227,20 @@ Status codes in the last field of each `NN2` line:
 - `5` abnormal resting pulse;
 - `6` high skin temperature.
 
-Add 10 when the position comes from dead reckoning. The NammaNaadi app turns these into family alerts.
+Add 10 when the position comes from dead reckoning. The NammaNaadi app turns these into family alerts. All controls are in the left **Simulate** panel while the simulation runs.
 
-| # | Test | How in BenchTwin | Expected on Serial |
-|---|---|---|---|
-| 1 | Boot | Upload & simulate | `IMU 1 MAG 1 TEMP 1` |
-| 2 | Vitals | Turn the two knobs | Pulse 40–160 and SpO2 80–100 in the next `NN2` line |
-| 3 | GPS fix | Select the NEO-6M; set a position (e.g. 12.9716, 77.5946, Bengaluru) | `[HOME] set to 12.971600,77.594600` (the first fix is home) |
-| 4 | Wandering | Move the GPS position more than 200 m away | `[ALERT] Left the safe zone - may be wandering.`, buzzer, status `1` |
-| 5 | Back home | Move the GPS position back | `[ZONE] back inside the safe zone` |
-| 6 | GPS lost | Remove the GPS fix, then move the GY-87 like walking | Status `11` (position from steps + compass) |
-| 7 | Fall | Select the GY-87: acceleration near 0 g, then a spike over 3 g, then lying flat | `[FALL] detected: press the button within 30 s if OK`, beeping |
-| 8 | Cancel | Press the button within 30 s | `[FALL] cancelled: wearer is OK` |
-| 9 | Fall SOS | Repeat 7 and don't press | `[ALERT] FALL - no response. Family alerted.`, status `2` |
-| 10 | SOS button | Hold the button for 2 s | `[ALERT] SOS BUTTON PRESSED - needs help.`, status `3` |
-| 11 | Low oxygen | SpO2 knob below 90 % for 2 min | `[ALERT] LOW OXYGEN for 2 min.`, status `4` |
-| 12 | Commands | Type `STATUS`, `ZONE 300` or `HOME` in the Serial monitor | Status line; new radius; home moved here |
+| # | Test | How in BenchTwin | Expected on Serial | Checked |
+|---|---|---|---|---|
+| 1 | Boot | Simulate | `IMU 1 TEMP 1` | ✅ |
+| 2 | Vitals | Move the two knob sliders (pulse 40–160, SpO2 80–100) | New values in the next `NN2` line | ✅ |
+| 3 | Wandering | GPS **Lat** + 0.003 (≈ 330 m) | `[ALERT] Left the safe zone - may be wandering.`, buzzer, status `1`, distance `331` | ✅ |
+| 4 | Back home | GPS **Lat** back to home | `[ZONE] back inside the safe zone`, status `0` | ✅ |
+| 5 | Fall | GY-87 **Gravity felt** 0 g, then 3 g, then 1 g with **Tilt** 90° | `[FALL] detected: press the button within 30 s if OK`, beeping | ✅ |
+| 6 | Cancel | Press the button within 30 s | `[FALL] cancelled: wearer is OK` | not yet run |
+| 7 | Fall SOS | Repeat 5 and wait 30 s | `[ALERT] FALL - no response. Family alerted.`, status `2` | not yet run |
+| 8 | SOS button | Hold the button for 2 s | `[ALERT] SOS BUTTON PRESSED - needs help.`, status `3` | not yet run |
+| 9 | Low oxygen | SpO2 slider below 50 % (SpO2 < 90) for 2 min | `[ALERT] LOW OXYGEN for 2 min.`, status `4` | not yet run |
+| 10 | Commands | Type `STATUS`, `ZONE 300` or `HOME` in the Serial input | Status line; new radius; home moved here | not yet run |
 
 If a simulated part cannot be driven the way a test needs (BenchTwin is in beta), note it and show that step on the real breadboard.
 

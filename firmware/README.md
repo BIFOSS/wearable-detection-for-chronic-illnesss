@@ -2,7 +2,7 @@
 
 | Folder | Board | Use |
 |---|---|---|
-| [`nammanaadi_sim/`](nammanaadi_sim/nammanaadi_sim.ino) | ESP32 DevKit V1 | **BenchTwin simulation**: 8 parts, fall, SOS, wandering, vitals, `NN2` data lines. No SMS, Wi-Fi or OLED code |
+| [`nammanaadi_sim/`](nammanaadi_sim/nammanaadi_sim.ino) | ESP32 DevKit V1 | **BenchTwin simulation**: 8 parts, fall, SOS, wandering, vitals, `NN2` data lines. No SMS, Wi-Fi or OLED code. Ready-made bench to import: [`NammaNaadi-band.benchtwin.json`](nammanaadi_sim/NammaNaadi-band.benchtwin.json) |
 | [`nammanaadi_esp32/`](nammanaadi_esp32/nammanaadi_esp32.ino) | ESP32 DevKit V1 (**recommended**) | Real band: adds MAX30102, SIM800L SMS and calls, Wi-Fi batch upload, OLED |
 | [`nammanaadi/`](nammanaadi/nammanaadi.ino) | Arduino Uno R3 | Real band on a Uno (same features, SIM800L upload) |
 
