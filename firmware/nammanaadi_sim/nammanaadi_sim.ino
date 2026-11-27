@@ -2,7 +2,7 @@
 
    Only what the PS 2 demo needs, nothing for real-hardware power or radios:
      ESP32 DevKit V1    the band's brain
-     GY-87 10-DOF       fall detection, steps, compass heading (MPU-6050 + HMC5883L)
+     GY-87 10-DOF       fall detection, steps, heading (MPU-6050 accelerometer + gyro)
      NEO-6M GPS         location, safe zone (Alzheimer's wandering)
      2 x 10k knobs      stand in for the MAX30102 pulse + SpO2 sensor (not in BenchTwin's catalog)
      DS18B20            skin temperature
@@ -28,7 +28,6 @@
 #define READING_SECONDS  10      // one reading every N seconds (real band: 60)
 #define DEFAULT_RADIUS_M 200     // safe-zone radius around home; halved 10 pm - 6 am IST
 #define STEP_K           0.35f   // Weinberg step-length constant
-#define MAG_DECL_DEG     -1.5f   // Bengaluru magnetic declination
 #define FEVER_SKIN_C     37.5f   // wrist skin reads 2-4 C below core
 
 // ---------------- 2. PINS (ESP32 DevKit V1) --------
@@ -55,7 +54,7 @@ uint32_t seqNo = 0;
 
 int   hr = 0, spo2 = 0;
 float tempC = 0;
-bool  hasImu = false, hasMag = false, hasTemp = false;
+bool  hasImu = false, hasTemp = false;
 uint32_t stepsTotal = 0, stepsSinceReading = 0;
 
 float homeLat = 0, homeLon = 0;
@@ -126,34 +125,10 @@ void raise(int code, const char* text) {    // safety event: alarm now, send a r
 }
 
 // ---------------- 6. MOTION: steps, heading, fall ---
-bool magRead(int16_t& x, int16_t& y, int16_t& z) {   // HMC5883L inside the GY-87
-  Wire.beginTransmission(0x1E); Wire.write(0x03);
-  if (Wire.endTransmission() != 0) return false;
-  Wire.requestFrom(0x1E, 6); if (Wire.available() < 6) return false;
-  x = Wire.read() << 8 | Wire.read(); z = Wire.read() << 8 | Wire.read(); y = Wire.read() << 8 | Wire.read();
-  return true;
-}
-
-void magInit() {                              // open the MPU-6050 bypass so the HMC5883L is reachable
-  Wire.beginTransmission(0x68); Wire.write(0x6A); Wire.write(0x00); Wire.endTransmission();
-  Wire.beginTransmission(0x68); Wire.write(0x37); Wire.write(0x02); Wire.endTransmission();
-  Wire.beginTransmission(0x1E); Wire.write(0x00); Wire.write(0x70); Wire.endTransmission();
-  Wire.beginTransmission(0x1E); Wire.write(0x01); Wire.write(0x20); Wire.endTransmission();
-  Wire.beginTransmission(0x1E); Wire.write(0x02); Wire.write(0x00);
-  hasMag = Wire.endTransmission() == 0;
-}
-
 void updateHeading() {
-  int16_t mx, my, mz;
-  if (hasMag && magRead(mx, my, mz)) {
-    float roll = radians(mpu.getAngleX()), pitch = radians(mpu.getAngleY());
-    float xh = mx * cos(pitch) + mz * sin(pitch);
-    float yh = mx * sin(roll) * sin(pitch) + my * cos(roll) - mz * sin(roll) * cos(pitch);
-    float magH = degrees(atan2(yh, xh)) + MAG_DECL_DEG;
-    if (magH < 0) magH += 360;
-    float d = magH - headingDeg; if (d > 180) d -= 360; if (d < -180) d += 360;
-    headingDeg += 0.02f * d;
-  } else headingDeg = -mpu.getAngleZ();
+  // Heading from the gyro (MPU-6050 yaw). BenchTwin does not simulate raw I2C register access,
+  // so the GY-87's HMC5883L compass is used only on the real band (../nammanaadi_esp32).
+  headingDeg = -mpu.getAngleZ();
   while (headingDeg < 0) headingDeg += 360;
   while (headingDeg >= 360) headingDeg -= 360;
 }
@@ -294,13 +269,13 @@ void setup() {
   bootId[6] = 0;
 
   hasImu = mpu.begin(1, 2) == 0;            // gyro +/-500 dps, accel +/-8 g
-  if (hasImu) { mpu.calcOffsets(); magInit(); }
+  if (hasImu) mpu.calcOffsets();
   tempSensor.begin(); tempSensor.setWaitForConversion(false);
   hasTemp = tempSensor.getDeviceCount() > 0;
   if (hasTemp) tempSensor.requestTemperatures();
 
   Serial.print("NammaNaadi sim boot "); Serial.print(bootId);
-  Serial.print(" IMU "); Serial.print(hasImu); Serial.print(" MAG "); Serial.print(hasMag);
+  Serial.print(" IMU "); Serial.print(hasImu);
   Serial.print(" TEMP "); Serial.println(hasTemp);
   buzz(100);
 }
