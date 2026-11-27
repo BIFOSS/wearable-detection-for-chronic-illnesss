@@ -1,4 +1,4 @@
-# Swasya — Band Design (screenless, WHOOP-style form factor)
+# Swasya: band design (screenless, WHOOP-style form factor)
 
 > Design direction requested: a **screenless strap** like the WHOOP band (a small sensor puck on a soft strap, no display, worn 24 × 7). This document adapts that form factor for **elderly users in Karnataka**: they need an SOS button, voice, and clear lights, because they cannot rely on a phone app or a screen. Swasya's band is our own design; it uses no WHOOP branding, parts or artwork.
 
@@ -7,6 +7,20 @@ Related: [02-FINAL-PRODUCT.md](02-FINAL-PRODUCT.md) (chips) · [01-PROTOTYPE.md]
 ![Band concept: top, side section, bottom](../hardware/watch-design.svg)
 
 ---
+
+## 0. The final band at a glance
+
+![Swasya final band concept](../hardware/band-concept.png)
+
+| Part | What it does | Status |
+|---|---|---|
+| Sweat-sensing strip, 4 layers | A sweat channel on the skin, enzyme electrodes (glucose oxidase, lactate oxidase, sodium and potassium sensors), a flexible circuit and a silicone shell. The enzyme reaction makes a tiny current, so sweat chemistry becomes an electrical signal | Shown in research: Gao et al., *Nature* 529, 509–514 (2016). Sweat glucose does not track blood glucose closely, so it feeds the personal baseline as a trend, never a diagnosis |
+| Left thumb pad: ECG | Single-lead ECG while the thumb rests on the pad | The same kind of sensor is in smartwatches today |
+| Right thumb pad: glucose | Blood-free glucose check | Research stage: no approved device does this yet. Validate against lab tests with Nitte before any claim |
+| Underneath | PPG for pulse and SpO2, skin temperature | Standard wearable sensors |
+| Inside | 4G eSIM, GPS, motion sensor (location from steps and heading when GPS or network is lost, like a train tracked through a tunnel), vibration motor | eSIM and dead reckoning: [04](04-SIM-ESIM.md), [05](05-FORMULAS-AND-STATISTICS.md) |
+
+The prototype runs the safety logic today with 8 simulated parts ([BenchTwin guide](00-BENCHTWIN-BUILD-GUIDE.md)); this table is where each sensor goes in the final band.
 
 ## 1. Why screenless for elders
 
