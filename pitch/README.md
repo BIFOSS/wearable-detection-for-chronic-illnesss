@@ -4,7 +4,8 @@ Put the final files here before 12:00 PM, Sat 28 Nov:
 
 | File | What |
 |---|---|
-| `NammaNaadi-pitch-deck.pdf` | Deck made from the Build4Karnataka template |
+| [`NammaNaadi_B4ARC_Pitch_Deck.pptx`](NammaNaadi_B4ARC_Pitch_Deck.pptx) | ✅ 11 slides on the Build4Karnataka template, team B4ARC, speaker notes with timing on every slide |
+| [`architecture.png`](architecture.png) | Architecture diagram used on slide 7 |
 | `demo-video.md` | Link to the backup demo video (YouTube unlisted or Google Drive) |
 
 ## Deck outline (10 minutes)
