@@ -170,7 +170,7 @@ Put HTTPS in front (Caddy, nginx or the cloud load balancer). The family app mus
 | `NN_SHARDS` | `4` | Number of shards for new elders |
 | `NN_MODEL` | `builtin` | `http` to use an external model (`NN_MODEL_URL`, `NN_MODEL_KEY`, `NN_MODEL_TIMEOUT`) |
 | `NN_MODEL_DIR` | `platform/models` | Where `population.joblib` is saved |
-| `NN_LLM` | `off` | `claude` for Claude-written family messages (`NN_LLM_MODEL`, default `claude-opus-5-5`) |
+| `NN_LLM` | `off` | `claude` for Claude-written family messages (install `requirements-claude.txt`; `NN_LLM_MODEL`, default `claude-opus-5-5`) |
 | `NN_SECURE_COOKIE` | `0` | Set `1` behind HTTPS |
 | `NN_ENGINE_PERIOD` | `300` | Seconds between full engine runs |
 | `NN_SMS_WEBHOOK` | empty | HTTPS endpoint receiving `{"to","message"}` for SOS/red alerts |

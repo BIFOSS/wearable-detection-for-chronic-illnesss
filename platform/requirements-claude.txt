@@ -1,0 +1,5 @@
+# optional: Claude-written family messages (NN_LLM=claude)
+# Windows: if install fails with "No such file or directory", clone to a short path (e.g. C:
+n)
+# or enable long paths: https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation
+anthropic==2.14.0

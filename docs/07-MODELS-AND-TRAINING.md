@@ -113,7 +113,7 @@ Columns: `subject` (salted hash), `ts`, the 7 features, `device_status`, `label_
 
 | Item | Setting |
 |---|---|
-| Turn on | `NN_LLM=claude` and Anthropic credentials (`ANTHROPIC_API_KEY`, or `ant auth login`) |
+| Turn on | `pip install -r requirements-claude.txt`, then `NN_LLM=claude` and Anthropic credentials (`ANTHROPIC_API_KEY`, or `ant auth login`) |
 | Model | `NN_LLM_MODEL`, default `claude-opus-5-5` |
 | Call | Official `anthropic` Python SDK, Messages API; `effort: low` (short wording task); server-side refusal fallback enabled (`fallbacks: "default"`) |
 | Input | Only the findings' titles and numbers, e.g. "[red] Heart-strain pattern: resting pulse +10 bpm…" — no name, location or phone |

@@ -230,7 +230,7 @@ Copy [`platform/.env.example`](../platform/.env.example) to `platform/.env`. The
 | `NN_MODEL_TIMEOUT` | `3` | Seconds before the built-in model answers | Slow external model |
 | `NN_MODEL_DIR` | `platform/models` | Where `population.joblib` lives | Shared model storage |
 | `NN_EXPORT_SALT` | `change-me` | Salt for de-identified exports | **Always** before exporting |
-| `NN_LLM` | `off` | `claude` = Claude writes family messages | You have an Anthropic account |
+| `NN_LLM` | `off` | `claude` = Claude writes family messages (first `pip install -r requirements-claude.txt`) | You have an Anthropic account |
 | `NN_LLM_MODEL` | `claude-opus-5-5` | Claude model | Rarely |
 | `ANTHROPIC_API_KEY` | empty | Anthropic credential (billed) | With `NN_LLM=claude` |
 | `NN_SMS_WEBHOOK` | empty | Your SMS / WhatsApp gateway adapter URL | Server-side SMS for cloud alerts |

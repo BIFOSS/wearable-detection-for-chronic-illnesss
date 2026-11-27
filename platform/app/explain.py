@@ -2,7 +2,7 @@
 
 Default: a fixed template (no outside service).
 Optional: Claude writes a short, warm, non-diagnostic message in English or Kannada.
-  Enable with NN_LLM=claude and Anthropic credentials (ANTHROPIC_API_KEY, or an `ant auth login` profile).
+  Install requirements-claude.txt, then enable with NN_LLM=claude and Anthropic credentials (ANTHROPIC_API_KEY, or an `ant auth login` profile).
   Model: NN_LLM_MODEL (default claude-opus-5-5).
 
 Privacy: only the alert titles/details (numbers, no name, no location, no phone) are sent.
@@ -55,7 +55,15 @@ def _claude():
 
 
 def _ask_claude(signals, lang):
-    import anthropic
+    try:
+        import anthropic                     # optional: pip install -r requirements-claude.txt
+    except ImportError:
+        if _client is None:                  # no SDK and no injected client: use the template
+            print("[explain] NN_LLM=claude but the anthropic package is not installed")
+            return None
+        anthropic = None
+    api_errors = ((anthropic.RateLimitError, anthropic.APIStatusError, anthropic.APIConnectionError)
+                  if anthropic else ())
     lines = "\n".join(f"- [{s['level']}] {s['title']}: {s['detail']}" for s in signals[:6])
     try:
         response = _claude().beta.messages.create(
@@ -67,12 +75,8 @@ def _ask_claude(signals, lang):
             system=SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
             messages=[{"role": "user", "content": f"Alert signals:\n{lines}"}],
         )
-    except anthropic.RateLimitError:
-        return None
-    except anthropic.APIStatusError as exc:
-        print(f"[explain] Claude API error {exc.status_code}")
-        return None
-    except anthropic.APIConnectionError:
+    except api_errors as exc:
+        print(f"[explain] Claude API error {getattr(exc, 'status_code', type(exc).__name__)}")
         return None
     if response.stop_reason == "refusal":
         return None
