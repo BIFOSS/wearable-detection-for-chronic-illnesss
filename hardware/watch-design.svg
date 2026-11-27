@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="13">
+  <rect width="1120" height="620" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#14201b">NammaNaadi band: screenless puck + soft strap (concept, not to scale)</text>
+  <text x="24" y="54" fill="#5b6b64">Puck target 44 × 32 × 12.5 mm · strap 24 mm · total ≈ 32 g</text>
+
+  <!-- TOP VIEW -->
+  <text x="40" y="92" font-weight="700" fill="#14201b">1. Top view (on the wrist)</text>
+  <rect x="40" y="110" width="70" height="380" rx="10" fill="#cfd8d4"/>
+  <rect x="40" y="110" width="70" height="380" rx="10" fill="url(#knit)" opacity=".5"/>
+  <rect x="20" y="215" width="110" height="170" rx="40" fill="#1f2a26"/>
+  <rect x="30" y="225" width="90" height="150" rx="32" fill="none" stroke="#b8c2be" stroke-width="5"/>
+  <g fill="#2dd4bf">
+    <circle cx="75" cy="248" r="5"/><circle cx="102" cy="272" r="5"/><circle cx="102" cy="328" r="5"/>
+    <circle cx="75" cy="352" r="5"/><circle cx="48" cy="328" r="5"/><circle cx="48" cy="272" r="5"/>
+  </g>
+  <rect x="130" y="270" width="12" height="60" rx="5" fill="#dc2626"/>
+  <line x1="142" y1="300" x2="200" y2="300" stroke="#5b6b64"/>
+  <text x="204" y="296" fill="#14201b">SOS button (side, textured)</text>
+  <text x="204" y="312" fill="#5b6b64">hold 2 s = SOS · tap = "I am OK"</text>
+  <line x1="102" y1="248" x2="200" y2="200" stroke="#5b6b64"/>
+  <text x="204" y="196" fill="#14201b">6-LED status ring</text>
+  <text x="204" y="212" fill="#5b6b64">green ok · amber charge · red alert</text>
+  <line x1="115" y1="360" x2="200" y2="400" stroke="#5b6b64"/>
+  <text x="204" y="398" fill="#14201b">Steel top bezel = ECG electrode</text>
+  <text x="204" y="414" fill="#5b6b64">touch with other hand for 30 s (Care)</text>
+  <text x="204" y="450" fill="#14201b">Speaker + mic slots on the edge</text>
+  <text x="204" y="466" fill="#5b6b64">two-way SOS voice, Kannada prompts</text>
+
+  <!-- SIDE / STACK -->
+  <text x="470" y="92" font-weight="700" fill="#14201b">2. Side section (12.5 mm stack)</text>
+  <g>
+    <rect x="470" y="112" width="180" height="16" rx="6" fill="#1f2a26"/><text x="664" y="124">Top cover, LED light guide, steel ECG bezel · 1.2 mm</text>
+    <rect x="480" y="132" width="160" height="22" fill="#0f766e"/><text x="664" y="148">Main PCB: SoC, LTE Cat-1 bis, GNSS, eSIM, PMIC · 2.5 mm</text>
+    <rect x="480" y="158" width="160" height="46" rx="6" fill="#f59e0b"/><text x="664" y="186">Curved Li-po 400 mAh · 4.6 mm</text>
+    <rect x="480" y="208" width="160" height="18" fill="#0f766e" opacity=".75"/><text x="664" y="222">Sensor flex: MAX86176, BMI270, BMM350, BMP585 · 1.8 mm</text>
+    <path d="M475 230 H645 Q640 262 560 266 Q480 262 475 230 Z" fill="#94a3b8"/><text x="664" y="252">Domed bottom: optical window, temp pad, ECG ring, pogo · 2.4 mm</text>
+    <rect x="455" y="140" width="15" height="40" rx="3" fill="#cbd5e1"/><text x="448" y="156" fill="#5b6b64" text-anchor="end">LTE antenna</text><text x="448" y="172" fill="#5b6b64" text-anchor="end">(LDS + lug flex)</text>
+  </g>
+
+  <!-- BOTTOM VIEW -->
+  <text x="470" y="320" font-weight="700" fill="#14201b">3. Bottom view (skin side)</text>
+  <rect x="490" y="340" width="190" height="250" rx="60" fill="#1f2a26"/>
+  <rect x="505" y="355" width="160" height="220" rx="52" fill="none" stroke="#b8c2be" stroke-width="7"/>
+  <circle cx="585" cy="440" r="48" fill="#0b1220" stroke="#475569" stroke-width="2"/>
+  <g fill="#22c55e"><circle cx="572" cy="432" r="6"/><circle cx="598" cy="432" r="6"/></g>
+  <circle cx="572" cy="452" r="6" fill="#ef4444"/><circle cx="598" cy="452" r="6" fill="#7c3aed"/>
+  <g fill="#38bdf8"><rect x="578" y="400" width="14" height="10" rx="2"/><rect x="578" y="470" width="14" height="10" rx="2"/>
+    <rect x="545" y="435" width="10" height="14" rx="2"/><rect x="615" y="435" width="10" height="14" rx="2"/></g>
+  <circle cx="585" cy="520" r="12" fill="#e2e8f0"/>
+  <g fill="#fbbf24"><circle cx="545" cy="365" r="4"/><circle cx="565" cy="365" r="4"/><circle cx="605" cy="365" r="4"/><circle cx="625" cy="365" r="4"/></g>
+  <line x1="640" y1="440" x2="700" y2="440" stroke="#5b6b64"/><text x="704" y="436">Optical window: 2 green, 1 red, 1 IR LED</text><text x="704" y="452" fill="#5b6b64">4 photodiodes around them (blue)</text>
+  <line x1="597" y1="520" x2="700" y2="510" stroke="#5b6b64"/><text x="704" y="514">Skin temperature pad (MAX30208)</text>
+  <line x1="660" y1="560" x2="700" y2="556" stroke="#5b6b64"/><text x="704" y="560">Steel ring = 2nd ECG electrode</text>
+  <line x1="625" y1="365" x2="700" y2="370" stroke="#5b6b64"/><text x="704" y="374">4 pogo pins for slide-on charger</text>
+
+  <defs>
+    <pattern id="knit" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 H8 M4 0 V8" stroke="#94a3b8" stroke-width="1"/></pattern>
+  </defs>
+</svg>

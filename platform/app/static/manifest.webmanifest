@@ -1,0 +1,13 @@
+{
+  "name": "NammaNaadi",
+  "short_name": "NammaNaadi",
+  "description": "Family dashboard for the NammaNaadi elderly early-warning wearable",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f4f9",
+  "theme_color": "#6a1fd6",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

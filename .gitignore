@@ -1,0 +1,35 @@
+# secrets and local settings
+.env
+platform/.env
+.claude/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# runtime data (synthetic demo data is rebuilt with simulate.py)
+platform/data/
+platform/models/
+*.db
+*.db-wal
+*.db-shm
+dataset.csv
+
+# third-party code and copyrighted papers: cited in research/README.md, not redistributed
+reference-folder-projects-similar-kind/
+statistical-research-papers-and-wearable-research-papers/
+
+# private working notes and event images
+name-yet-to-decide-proposal-of-project.md
+problem-statement.jpeg
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# local archives (platform.zip holds a 110 MB copy incl. .venv; over GitHub limit)
+*.zip

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NammaNaadi</title>
+  <meta name="description" content="Family dashboard for the NammaNaadi elderly early-warning band">
+  <meta name="theme-color" content="#6a1fd6">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="top-in">
+        <a class="logo" href="#/">
+          <span class="logo-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h4l2.5-6 4 11 2.5-5h7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="square"/></svg></span>
+          NammaNaadi
+        </a>
+        <nav class="nav" id="nav" hidden></nav>
+        <div class="tools">
+          <select class="select" id="lang" aria-label="Language"></select>
+          <a class="user" id="user" href="#/account" hidden><span class="avatar" id="avatar"></span><div><b id="uname"></b><span id="urole"></span></div></a>
+          <button class="iconbtn" id="logout" hidden></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="app"></main>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/static/i18n.js"></script>
+  <script src="/static/bridge.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

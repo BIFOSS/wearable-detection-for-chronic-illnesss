@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NammaNaadi relay</title>
+  <style>
+    body { margin: 0; font: 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; background: #f5f5fa; color: #18181b; }
+    header { background: #6a1fd6; color: #fff; padding: 12px 16px; font-weight: 700; }
+    main { padding: 14px 16px; }
+    .card { background: #fff; border: 1px solid #ececf2; padding: 12px 14px; margin-bottom: 12px; }
+    .ok { color: #157a46; font-weight: 600; } .bad { color: #d0202f; font-weight: 600; }
+    ol { padding-left: 18px; margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .muted { color: #8b8b97; }
+  </style>
+</head>
+<body>
+  <header>NammaNaadi relay</header>
+  <main>
+    <div class="card"><div id="status" class="muted">Waiting for readings from the BenchTwin tab…</div>
+      <div class="muted" id="count">0 saved · 0 duplicates skipped</div></div>
+    <div class="card"><b>Keep this window open</b> while BenchTwin runs. Readings arrive in batches from the bridge in the
+      BenchTwin tab and are saved to this NammaNaadi server. The bridge removes a reading only after this page confirms it.</div>
+    <div class="card"><b>Last batches</b><ol id="log"></ol></div>
+  </main>
+  <script>
+    "use strict";
+    // Only the simulator site may hand readings to this page. Add more origins here if needed.
+    const ALLOWED = ["https://benchtwin.com"];
+    const KEY_RE = /^[A-Z0-9]{8,64}$/;
+    const BOOT_RE = /^[A-Za-z0-9]{1,16}$/;
+    const NUM_KEYS = ["seq", "hr", "spo2", "temp", "steps", "lat", "lon", "dist", "status"];
+    let saved = 0, dups = 0;
+    const $ = (id) => document.getElementById(id);
+
+    function cleanReading(r) {
+      const out = {};
+      for (const k of NUM_KEYS) if (typeof r?.[k] === "number" && Number.isFinite(r[k])) out[k] = r[k];
+      return out;
+    }
+
+    window.addEventListener("message", async (ev) => {
+      if (!ALLOWED.includes(ev.origin) || !ev.data || ev.data.nn !== "batch") return;
+      const { key, boot } = ev.data;
+      const reply = (msg) => ev.source && ev.source.postMessage({ nn: "ack", ...msg }, ev.origin);
+      if (typeof key !== "string" || !KEY_RE.test(key) || (boot && !BOOT_RE.test(boot)) || !Array.isArray(ev.data.readings)) {
+        reply({ ok: false, error: "bad message" }); return;
+      }
+      const readings = ev.data.readings.slice(0, 500).map(cleanReading);
+      try {
+        const r = await fetch("/api/ingest", {
+          method: "POST", credentials: "omit",
+          headers: { "Content-Type": "application/json", "X-Device-Key": key },
+          body: JSON.stringify({ boot, transport: "bridge", readings }),
+        });
+        const res = r.headers.get("content-type")?.includes("json") ? await r.json() : {};
+        if (r.ok) {
+          saved += res.accepted || 0; dups += res.duplicates || 0;
+          $("status").className = "ok"; $("status").textContent = "Connected. Readings are being saved.";
+          $("count").textContent = saved + " saved · " + dups + " duplicates skipped";
+          const li = document.createElement("li");
+          li.textContent = new Date().toLocaleTimeString() + "  " + readings.length + " readings, up to #" + (res.acked_through ?? "-") +
+            "  new " + res.accepted + "  dup " + res.duplicates + (res.rejected ? "  bad values " + res.rejected : "");
+          $("log").prepend(li);
+          while ($("log").children.length > 12) $("log").lastChild.remove();
+          reply({ ok: true, ...res });
+        } else if (r.status === 429) {
+          $("status").className = "bad"; $("status").textContent = "Server asked to slow down. The bridge will retry.";
+          reply({ ok: false, error: "rate limited", retryAfter: Number(r.headers.get("Retry-After") || 10) });
+        } else {
+          $("status").className = "bad"; $("status").textContent = r.status === 401 ? "Device key not accepted." : "Server error " + r.status;
+          reply({ ok: false, error: r.status === 401 ? "device key not accepted" : "server error " + r.status });
+        }
+      } catch (e) {
+        $("status").className = "bad"; $("status").textContent = "Cannot reach the server.";
+        reply({ ok: false, error: "server unreachable" });
+      }
+    });
+  </script>
+</body>
+</html>
