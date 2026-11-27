@@ -245,7 +245,7 @@ Each elder's whole history lives on one shard, so every query for that elder tou
 | No overwrite | Readings are only ever inserted, never updated |
 | No loss | The band deletes a queued reading only after the server confirms it (`acked_through`) |
 | No overflow | Batches of at most 500, a per-device rate limit, and a 429 reply that tells the band to keep the batch and retry |
-| Valid values | Each value is range-checked (pulse 25–250, SpO2 50–100, temperature 20–45 °C); a bad value is dropped and counted, the rest of the reading is kept |
+| Valid values | Each value is range-checked (pulse 25 to 250, SpO2 50 to 100, temperature 20 to 45 °C); a bad value is dropped and counted, the rest of the reading is kept |
 | True times | Readings keep the time they were measured, including from the BenchTwin bridge and relay |
 
 **Checked on the demo database:** 6,166 readings, 0 duplicate (boot, seq) pairs, 0 out-of-range values, each elder on its own shard, and 100 % completeness on the BenchTwin link.
