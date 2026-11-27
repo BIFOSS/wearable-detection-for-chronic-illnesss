@@ -1,4 +1,4 @@
-"""NammaNaadi platform package.
+"""Swasya platform package.
 
 Loads settings from platform/.env (or the file named by NN_ENV_FILE) before any module reads them.
 Real environment variables always win over the file. Set NN_ENV_FILE=none to skip the file (tests do).

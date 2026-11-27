@@ -1,4 +1,4 @@
-# NammaNaadi — Data, Sharding and Low Latency
+# Swasya — Data, Sharding and Low Latency
 
 How the platform stores data so ingest, the AI engine and the family app stay fast as the number of elders grows.
 

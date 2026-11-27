@@ -1,6 +1,5 @@
-# NammaNaadi — Wearable Early Warning for Elders with Chronic Illness
+# Swasya: wearable early warning for elders with chronic illness
 
-> *Namma Naadi* (ನಮ್ಮ ನಾಡಿ) = "our pulse".
 > **Build4Karnataka, Mangaluru Ed. 02 · PS 2: Wearable-Based Early Warning System** · Partner: Nitte Pharma Innovation Centre
 
 **Problem:** elderly people with chronic illness in Karnataka show small changes in pulse, oxygen, activity and movement days before an emergency. Families find out too late: after a fall, after a parent with dementia has wandered off at night, or at the hospital.
@@ -16,7 +15,7 @@ It is an early warning, not a diagnosis.
 
 ## PS 2 brief: how it is covered
 
-| The brief asks for | NammaNaadi |
+| The brief asks for | Swasya |
 |---|---|
 | **Personal baseline** | Each elder's usual range by time of day, from their last 14 days |
 | **Anomaly detection** | Lasting-change tests (CUSUM, ≥ 6 h) + per-person **Isolation Forest**, fine-tuned from a population model + optional **Gemini** second opinion |
@@ -104,9 +103,9 @@ Tests:
 │   └── diagrams/                     architecture, data flow, user workflow
 ├── hardware/                  parts, wiring, schematic exports, band drawing
 ├── firmware/
-│   ├── nammanaadi_sim/        BenchTwin simulation sketch (8 parts)
-│   ├── nammanaadi_esp32/      ESP32 sketch for the real band (recommended)
-│   └── nammanaadi/            Arduino Uno sketch
+│   ├── swasya_sim/        BenchTwin simulation sketch (8 parts)
+│   ├── swasya_esp32/      ESP32 sketch for the real band (recommended)
+│   └── swasya/            Arduino Uno sketch
 ├── platform/                  server, AI engine, family app, tests, Dockerfile
 │   ├── app/                   FastAPI app, engine, ingest, models, static web app
 │   ├── simulate.py            synthetic personas and live events

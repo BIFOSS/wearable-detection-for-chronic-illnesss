@@ -1,6 +1,6 @@
 # System architecture
 
-The parts of NammaNaadi and how they connect: band, server, family app.
+The parts of Swasya and how they connect: band, server, family app.
 
 ```mermaid
 flowchart LR
@@ -10,7 +10,7 @@ flowchart LR
   end
   F -- SMS / call --> Fam[Family phones]
   Q -- Wi-Fi batch / SIM800L / BenchTwin bridge --> API
-  subgraph Server["NammaNaadi server (FastAPI)"]
+  subgraph Server["Swasya server (FastAPI)"]
     API[Ingest: validate, de-duplicate, rate limit] --> DB[(Sharded database: global + shards)]
     DB --> ENG[AI engine: baseline, CUSUM, NEWS2, Isolation Forest, pathways]
     ENG --> AL[Alerts with reasons]

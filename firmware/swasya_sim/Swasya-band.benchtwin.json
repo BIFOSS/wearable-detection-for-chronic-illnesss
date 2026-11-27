@@ -1,0 +1,194 @@
+{
+ "format": "benchtwin",
+ "version": 1,
+ "exportedAt": "2026-11-27T12:00:00.000Z",
+ "name": "Swasya band (8 parts)",
+ "uidN": 9,
+ "parts": [
+  {
+   "uid": "u1",
+   "type": "esp32",
+   "x": 0,
+   "z": 0,
+   "rot": 0,
+   "props": {
+    "power": "usb",
+    "coding": true
+   },
+   "label": "ESP32"
+  },
+  {
+   "uid": "u2",
+   "type": "s-gy-87",
+   "x": -50,
+   "z": -30,
+   "rot": 0,
+   "props": {
+    "tilt": 0,
+    "g": 1
+   },
+   "label": "GY-87 IMU"
+  },
+  {
+   "uid": "u3",
+   "type": "m-neo6m",
+   "x": -50,
+   "z": 15,
+   "rot": 0,
+   "props": {},
+   "label": "NEO-6M GPS"
+  },
+  {
+   "uid": "u4",
+   "type": "pot",
+   "x": 50,
+   "z": -30,
+   "rot": 0,
+   "props": {
+    "pos": 30
+   },
+   "label": "Pulse knob"
+  },
+  {
+   "uid": "u5",
+   "type": "pot",
+   "x": 50,
+   "z": 0,
+   "rot": 0,
+   "props": {
+    "pos": 85
+   },
+   "label": "SpO2 knob"
+  },
+  {
+   "uid": "u6",
+   "type": "s-ds18b20-module",
+   "x": 50,
+   "z": 30,
+   "rot": 0,
+   "props": {},
+   "label": "Skin temp"
+  },
+  {
+   "uid": "u7",
+   "type": "btn",
+   "x": 0,
+   "z": 40,
+   "rot": 0,
+   "props": {},
+   "label": "SOS button"
+  },
+  {
+   "uid": "u8",
+   "type": "sim-active-buzzer",
+   "x": -50,
+   "z": 50,
+   "rot": 0,
+   "props": {},
+   "label": "Buzzer"
+  }
+ ],
+ "wires": [
+  {
+   "a": "u2|VCC",
+   "b": "u1|3V3",
+   "color": "#e53935"
+  },
+  {
+   "a": "u2|GND",
+   "b": "u1|GND",
+   "color": "#263238"
+  },
+  {
+   "a": "u2|SDA",
+   "b": "u1|D21",
+   "color": "#1e88e5"
+  },
+  {
+   "a": "u2|SCL",
+   "b": "u1|D22",
+   "color": "#43a047"
+  },
+  {
+   "a": "u3|VCC",
+   "b": "u1|3V3",
+   "color": "#e53935"
+  },
+  {
+   "a": "u3|GND",
+   "b": "u1|GND",
+   "color": "#263238"
+  },
+  {
+   "a": "u3|TX",
+   "b": "u1|RX2",
+   "color": "#f4c20d"
+  },
+  {
+   "a": "u4|VCC",
+   "b": "u1|3V3",
+   "color": "#e53935"
+  },
+  {
+   "a": "u4|GND",
+   "b": "u1|GND",
+   "color": "#263238"
+  },
+  {
+   "a": "u4|OUT",
+   "b": "u1|D34",
+   "color": "#8e24aa"
+  },
+  {
+   "a": "u5|VCC",
+   "b": "u1|3V3",
+   "color": "#e53935"
+  },
+  {
+   "a": "u5|GND",
+   "b": "u1|GND2",
+   "color": "#263238"
+  },
+  {
+   "a": "u5|OUT",
+   "b": "u1|D35",
+   "color": "#00acc1"
+  },
+  {
+   "a": "u6|VCC",
+   "b": "u1|3V3",
+   "color": "#e53935"
+  },
+  {
+   "a": "u6|GND",
+   "b": "u1|GND2",
+   "color": "#263238"
+  },
+  {
+   "a": "u6|DQ",
+   "b": "u1|D15",
+   "color": "#fb8c00"
+  },
+  {
+   "a": "u7|1",
+   "b": "u1|D4",
+   "color": "#6d4c41"
+  },
+  {
+   "a": "u7|2",
+   "b": "u1|GND2",
+   "color": "#263238"
+  },
+  {
+   "a": "u8|I/O",
+   "b": "u1|D25",
+   "color": "#d81b60"
+  },
+  {
+   "a": "u8|GND",
+   "b": "u1|GND2",
+   "color": "#263238"
+  }
+ ],
+ "code": "/* Swasya band: BenchTwin simulation sketch (ESP32 DevKit V1, 8 parts).\n\n   Only what the PS 2 demo needs, nothing for real-hardware power or radios:\n     ESP32 DevKit V1    the band's brain\n     GY-87 10-DOF       fall detection, steps, heading (MPU-6050 accelerometer + gyro)\n     NEO-6M GPS         location, safe zone (Alzheimer's wandering)\n     2 x 10k knobs      stand in for the MAX30102 pulse + SpO2 sensor (not in BenchTwin's catalog)\n     DS18B20            skin temperature\n     push button        SOS (hold 2 s) / \"I am OK\" (press during the fall countdown)\n     active buzzer      fall countdown, SOS, wandering alarm\n\n   Every 10 s it prints one reading for the Swasya app (the browser bridge reads it):\n     NN2,<boot>,<seq>,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;\n   status: 0 ok, 1 outside safe zone, 2 fall + no response, 3 SOS button, 4 low SpO2,\n           5 abnormal resting pulse, 6 high skin temperature; +10 = position from dead reckoning.\n   The server turns these into family alerts (app, SMS gateway). On the real band the full sketch\n   (../swasya_esp32) also sends SMS and calls through the SIM800L.\n\n   Serial commands (type in the Serial monitor): HOME = this position is home, ZONE <metres>, STATUS\n*/\n#include <Wire.h>\n#include <TinyGPSPlus.h>\n#include <MPU6050_light.h>\n#include <OneWire.h>\n#include <DallasTemperature.h>\n\n// ---------------- 1. SETTINGS ----------------------\n#define READING_SECONDS  10      // one reading every N seconds (real band: 60)\n#define DEFAULT_RADIUS_M 200     // safe-zone radius around home; halved 10 pm - 6 am IST\n#define STEP_K           0.35f   // Weinberg step-length constant\n#define FEVER_SKIN_C     37.5f   // wrist skin reads 2-4 C below core\n\n// ---------------- 2. PINS (ESP32 DevKit V1) --------\n#define PIN_SDA     21   // GY-87 SDA\n#define PIN_SCL     22   // GY-87 SCL\n#define PIN_BUTTON  4    // button to GND (internal pull-up)\n#define PIN_ONEWIRE 15   // DS18B20 DQ\n#define PIN_BUZZER  25   // active buzzer +\n#define GPS_RX      16   // NEO-6M TX goes here (Serial2)\n#define GPS_TX      17   // not wired\n#define PIN_POT_HR  34   // pulse knob wiper\n#define PIN_POT_O2  35   // SpO2 knob wiper\n\nHardwareSerial gpsSerial(2);          // UART2 on GPIO16/17 (BenchTwin's live code check does not know the name Serial2)\nTinyGPSPlus gps;\nMPU6050 mpu(Wire);\nOneWire oneWire(PIN_ONEWIRE);\nDallasTemperature tempSensor(&oneWire);\n\n// ---------------- 3. STATE --------------------------\nchar bootId[8];\nconst char ALNUM[] = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\";\nuint32_t seqNo = 0;\n\nint   hr = 0, spo2 = 0;\nfloat tempC = 0;\nbool  hasImu = false, hasTemp = false;\nuint32_t stepsTotal = 0, stepsSinceReading = 0;\n\nfloat homeLat = 0, homeLon = 0;\nint   radiusM = DEFAULT_RADIUS_M;\nfloat anchorLat = 0, anchorLon = 0; bool hasAnchor = false;\nfloat pdrN = 0, pdrE = 0, pdrDist = 0;\nfloat estLat = 0, estLon = 0, posErrM = 0, homeDistM = 0;\nchar  posSrc = 'N';                       // G = GPS, P = dead reckoning, N = none yet\nfloat headingDeg = 0;\nbool  outsideZone = false;\nint   exitCount = 0, enterCount = 0;\n\nenum FallState { F_IDLE, F_FREEFALL, F_IMPACT, F_STILL, F_COUNTDOWN };\nFallState fall = F_IDLE;\nunsigned long fallT = 0, stillStart = 0;\nfloat gRefX = 0, gRefY = 0, gRefZ = 1;\n\nint   pendingEvent = 0;                   // sent once in the next reading, then cleared\nunsigned long lastAlertMs[4] = {0, 0, 0, 0};\nunsigned long lowO2Since = 0, badHrSince = 0;\nunsigned long tImu = 0, tSec = 0, tReading = 0, btnDown = 0, buzzUntil = 0;\nString cmd = \"\";\nbool  sosSent = false;                    // the current press already raised an SOS\n\n// ---------------- 4. HELPERS ------------------------\nfloat distM(float la1, float lo1, float la2, float lo2) {   // equirectangular, fine < 50 km\n  float x = (lo2 - lo1) * cos(radians((la1 + la2) / 2)) * 111320.0f;\n  float y = (la2 - la1) * 110540.0f;\n  return sqrt(x * x + y * y);\n}\n\nbool isNightIST() {\n  if (!gps.time.isValid()) return false;\n  int h = ((gps.time.hour() * 60 + gps.time.minute() + 330) / 60) % 24;\n  return h >= 22 || h < 6;\n}\n\nbool alertAllowed(int i, unsigned long gapMs) {             // one alert of each kind per gap\n  unsigned long now = millis();\n  if (lastAlertMs[i] != 0 && now - lastAlertMs[i] < gapMs) return false;\n  lastAlertMs[i] = now;\n  return true;\n}\n\nvoid buzz(unsigned long ms) { buzzUntil = millis() + ms; digitalWrite(PIN_BUZZER, HIGH); }\n\n// ---------------- 5. READINGS -----------------------\nvoid takeReading() {\n  int status = pendingEvent ? pendingEvent : (outsideZone ? 1 : 0);\n  pendingEvent = 0;\n  if (posSrc == 'P') status += 10;\n  Serial.print(\"NN2,\"); Serial.print(bootId); Serial.print(','); Serial.print(++seqNo); Serial.print(',');\n  Serial.print(hr); Serial.print(','); Serial.print(spo2); Serial.print(',');\n  Serial.print(hasTemp ? tempC : 0.0f, 2); Serial.print(','); Serial.print(stepsSinceReading); Serial.print(',');\n  if (posSrc != 'N') {\n    Serial.print(estLat, 6); Serial.print(','); Serial.print(estLon, 6); Serial.print(',');\n    Serial.print(homeLat != 0 || homeLon != 0 ? (long)min(homeDistM, 500000.0f) : 0L);   // server range: 0-500 km\n  } else Serial.print(\",,\");\n  Serial.print(','); Serial.print(status); Serial.println(';');\n  stepsSinceReading = 0;\n}\n\nvoid raise(int code, const char* text) {    // safety event: alarm now, send a reading now\n  pendingEvent = code;\n  Serial.print(\"[ALERT] \"); Serial.println(text);\n  buzz(code == 2 || code == 3 ? 3000 : 800);\n  takeReading();\n  tReading = millis();\n}\n\n// ---------------- 6. MOTION: steps, heading, fall ---\nvoid updateHeading() {\n  // Heading from the gyro (MPU-6050 yaw). BenchTwin does not simulate raw I2C register access,\n  // so the GY-87's HMC5883L compass is used only on the real band (../swasya_esp32).\n  headingDeg = -mpu.getAngleZ();\n  while (headingDeg < 0) headingDeg += 360;\n  while (headingDeg >= 360) headingDeg -= 360;\n}\n\nbool stepHigh = false; unsigned long lastStep = 0; float aMax = 1, aMin = 1;\n\nvoid onStep() {\n  stepsTotal++; stepsSinceReading++;\n  float L = constrain(STEP_K * pow((aMax - aMin) * 9.81f, 0.25f), 0.2f, 0.9f);   // Weinberg step length\n  if (hasAnchor && posSrc != 'G') { pdrN += L * cos(radians(headingDeg)); pdrE += L * sin(radians(headingDeg)); pdrDist += L; }\n  aMax = 1; aMin = 1;\n}\n\nvoid motionTick() {\n  mpu.update();\n  float ax = mpu.getAccX(), ay = mpu.getAccY(), az = mpu.getAccZ();\n  float a = sqrt(ax * ax + ay * ay + az * az);\n  unsigned long now = millis();\n  if (a > aMax) aMax = a;\n  if (a < aMin) aMin = a;\n  if (!stepHigh && a > 1.15f && now - lastStep > 300) stepHigh = true;\n  if (stepHigh && a < 1.0f) { stepHigh = false; if (now - lastStep < 2000 || lastStep == 0) onStep(); lastStep = now; }\n\n  if (fall == F_IDLE) {\n    gRefX += 0.05f * (ax - gRefX); gRefY += 0.05f * (ay - gRefY); gRefZ += 0.05f * (az - gRefZ);\n    if (a < 0.5f) { fall = F_FREEFALL; fallT = now; }            // free fall\n    else if (a > 3.0f) { fall = F_IMPACT; fallT = now; }         // slip: hard impact without free fall\n  } else if (fall == F_FREEFALL) {\n    if (a > 2.5f) { fall = F_IMPACT; fallT = now; }\n    else if (now - fallT > 1000) fall = F_IDLE;\n  } else if (fall == F_IMPACT) {\n    if (now - fallT > 1500) { fall = F_STILL; stillStart = now; }\n  } else if (fall == F_STILL) {\n    if (fabs(a - 1.0f) > 0.35f) fall = F_IDLE;                   // moving again: not a fall\n    else {\n      float dot = (ax * gRefX + ay * gRefY + az * gRefZ) / (a * sqrt(gRefX * gRefX + gRefY * gRefY + gRefZ * gRefZ) + 0.001f);\n      if ((dot < 0.707f && now - stillStart > 5000) || now - stillStart > 10000) {\n        fall = F_COUNTDOWN; fallT = now;\n        Serial.println(\"[FALL] detected: press the button within 30 s if OK\");\n      }\n    }\n  } else if (fall == F_COUNTDOWN) {\n    digitalWrite(PIN_BUZZER, (now / 500) % 2 ? HIGH : LOW);        // beeping countdown\n    if (now - fallT > 30000) { fall = F_IDLE; raise(2, \"FALL - no response. Family alerted.\"); }\n  }\n  updateHeading();\n}\n\n// ---------------- 7. VITALS (knobs) ----------------\nvoid vitalsTick() {                         // BenchTwin: knobs stand in for the MAX30102 (12-bit ADC)\n  hr   = map(analogRead(PIN_POT_HR), 0, 4095, 40, 160);\n  spo2 = map(analogRead(PIN_POT_O2), 0, 4095, 80, 100);\n}\n\n// ---------------- 8. POSITION + SAFE ZONE ---------\nvoid positionTick() {\n  bool fresh = gps.location.isValid() && gps.location.age() < 3000;\n  if (fresh) {\n    anchorLat = gps.location.lat(); anchorLon = gps.location.lng(); hasAnchor = true;\n    pdrN = 0; pdrE = 0; pdrDist = 0; estLat = anchorLat; estLon = anchorLon; posErrM = 5; posSrc = 'G';\n    if (homeLat == 0 && homeLon == 0) {\n      homeLat = estLat; homeLon = estLon;\n      Serial.print(\"[HOME] set to \"); Serial.print(homeLat, 6); Serial.print(','); Serial.println(homeLon, 6);\n    }\n  } else if (hasAnchor) {                   // GPS lost: last fix + steps x step length x heading\n    estLat = anchorLat + pdrN / 110540.0f;\n    estLon = anchorLon + pdrE / (111320.0f * cos(radians(anchorLat)));\n    posErrM = 5 + 0.05f * pdrDist; posSrc = 'P';\n  }\n  if (posSrc == 'N' || (homeLat == 0 && homeLon == 0)) return;\n  homeDistM = distM(homeLat, homeLon, estLat, estLon);\n  float r = isNightIST() ? radiusM / 2.0f : radiusM;\n  if (!outsideZone) {\n    exitCount = homeDistM > r ? exitCount + 1 : 0;\n    if (exitCount >= 3) {\n      outsideZone = true;\n      raise(1, isNightIST() ? \"LEFT HOME AT NIGHT - may be wandering.\" : \"Left the safe zone - may be wandering.\");\n    }\n  } else {\n    enterCount = homeDistM < 0.8f * r ? enterCount + 1 : 0;\n    if (enterCount >= 10) { outsideZone = false; Serial.println(\"[ZONE] back inside the safe zone\"); }\n  }\n}\n\n// ---------------- 9. LOCAL SAFETY THRESHOLDS ------\nvoid safetyTick() {\n  unsigned long now = millis();\n  bool resting = now - lastStep > 60000UL;\n  if (spo2 && spo2 < 90) { if (!lowO2Since) lowO2Since = now; } else lowO2Since = 0;\n  if (lowO2Since && now - lowO2Since > 120000UL && alertAllowed(0, 1800000UL)) raise(4, \"LOW OXYGEN for 2 min.\");\n  if (hr && resting && (hr > 120 || hr < 45)) { if (!badHrSince) badHrSince = now; } else badHrSince = 0;\n  if (badHrSince && now - badHrSince > 120000UL && alertAllowed(1, 1800000UL)) raise(5, \"ABNORMAL RESTING PULSE for 2 min.\");\n  if (hasTemp && tempC >= FEVER_SKIN_C && alertAllowed(2, 21600000UL)) raise(6, \"HIGH SKIN TEMPERATURE - check for fever.\");\n}\n\n// ---------------- 10. BUTTON + SERIAL COMMANDS ----\nvoid buttonTick() {\n  bool down = digitalRead(PIN_BUTTON) == LOW;\n  if (down && !btnDown) btnDown = millis();\n  if (!down && btnDown) {\n    unsigned long held = millis() - btnDown; btnDown = 0; sosSent = false;\n    if (held > 50 && held < 2000 && fall == F_COUNTDOWN) {\n      fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); Serial.println(\"[FALL] cancelled: wearer is OK\");\n    }\n  }\n  if (down && btnDown && !sosSent && millis() - btnDown > 2000) {   // once per press, however long it is held\n    sosSent = true;\n    if (fall == F_COUNTDOWN) { fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); }   // SOS replaces the fall countdown\n    raise(3, \"SOS BUTTON PRESSED - needs help.\");\n  }\n}\n\nvoid printStatus() {\n  Serial.print(\"[STATUS] boot \"); Serial.print(bootId); Serial.print(\" HR \"); Serial.print(hr);\n  Serial.print(\" SpO2 \"); Serial.print(spo2); Serial.print(\" temp \"); Serial.print(tempC, 1);\n  Serial.print(\" steps \"); Serial.print(stepsTotal); Serial.print(\" pos \"); Serial.print(posSrc);\n  Serial.print(\" home \"); Serial.print((int)homeDistM); Serial.print(\" m of \"); Serial.print(radiusM);\n  Serial.println(outsideZone ? \" OUTSIDE\" : \" inside\");\n}\n\nvoid commandTick() {\n  while (Serial.available()) {\n    char c = Serial.read();\n    if (c != '\\n' && c != '\\r') { if (cmd.length() < 32) cmd += c; continue; }\n    cmd.trim(); cmd.toUpperCase();\n    if (cmd == \"HOME\" && posSrc != 'N') { homeLat = estLat; homeLon = estLon; outsideZone = false; Serial.println(\"[HOME] set here\"); }\n    else if (cmd.startsWith(\"ZONE \")) { int m = cmd.substring(5).toInt(); if (m >= 50 && m <= 5000) radiusM = m; printStatus(); }\n    else if (cmd == \"STATUS\") printStatus();\n    cmd = \"\";\n  }\n}\n\n// ---------------- 11. SETUP / LOOP ---------------\nvoid setup() {\n  pinMode(PIN_BUTTON, INPUT_PULLUP);\n  pinMode(PIN_BUZZER, OUTPUT);\n  Serial.begin(115200);\n  Wire.begin(PIN_SDA, PIN_SCL);\n  randomSeed(micros() ^ (analogRead(PIN_POT_HR) << 8) ^ analogRead(PIN_POT_O2));\n  for (int i = 0; i < 6; i++) bootId[i] = ALNUM[random(36)];\n  bootId[6] = 0;\n\n  hasImu = mpu.begin(1, 2) == 0;            // gyro +/-500 dps, accel +/-8 g\n  if (hasImu) mpu.calcOffsets();\n  tempSensor.begin(); tempSensor.setWaitForConversion(false);\n  hasTemp = tempSensor.getDeviceCount() > 0;\n  if (hasTemp) tempSensor.requestTemperatures();\n  gpsSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);   // after the IMU calibration, so no GPS bytes pile up\n\n  Serial.print(\"Swasya sim boot \"); Serial.print(bootId);\n  Serial.print(\" IMU \"); Serial.print(hasImu);\n  Serial.print(\" TEMP \"); Serial.println(hasTemp);\n  buzz(100);\n}\n\nvoid loop() {\n  unsigned long now = millis();\n  while (gpsSerial.available()) gps.encode(gpsSerial.read());\n  commandTick();\n  buttonTick();\n  vitalsTick();\n  if (hasImu && now - tImu >= 20) { tImu = now; motionTick(); }          // 50 Hz motion\n  if (fall != F_COUNTDOWN && buzzUntil && now > buzzUntil) { buzzUntil = 0; digitalWrite(PIN_BUZZER, LOW); }\n\n  if (now - tSec >= 1000) {                                                // 1 Hz\n    tSec = now;\n    if (hasTemp) {\n      float t = tempSensor.getTempCByIndex(0);\n      if (t > -100) tempC = t;                                             // -127 = sensor not answering\n      tempSensor.requestTemperatures();\n    }\n    positionTick();\n    safetyTick();\n  }\n  if (now - tReading >= (unsigned long)READING_SECONDS * 1000UL) { tReading = now; takeReading(); }\n}\n"
+}

@@ -1,7 +1,7 @@
 {
-  "name": "NammaNaadi",
-  "short_name": "NammaNaadi",
-  "description": "Family dashboard for the NammaNaadi elderly early-warning wearable",
+  "name": "Swasya",
+  "short_name": "Swasya",
+  "description": "Family dashboard for the Swasya elderly early-warning wearable",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

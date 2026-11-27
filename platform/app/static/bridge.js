@@ -1,4 +1,4 @@
-/* NammaNaadi BenchTwin bridge.
+/* Swasya BenchTwin bridge.
    Runs INSIDE the BenchTwin page (as a bookmarklet or pasted in the browser console).
    It reads the band's lines from BenchTwin's Serial monitor and uploads them, the way the real band would.
 
@@ -13,7 +13,7 @@
                     the queue survives a page reload (sessionStorage) and holds up to 20,000 readings.
 
    Transport 1 (direct): POST <server>/api/ingest.  Transport 2 (relay window): one click opens a small
-   NammaNaadi page that uploads from its own origin when the browser blocks benchtwin.com -> localhost.
+   Swasya page that uploads from its own origin when the browser blocks benchtwin.com -> localhost.
 
    The app builds the bookmarklet from this function (nnBridge.toString()), so it must stay self-contained. */
 function nnBridge(cfg) {
@@ -35,7 +35,7 @@ function nnBridge(cfg) {
     "box-shadow:0 10px 30px rgba(20,10,40,.25);padding:12px 14px";
   box.innerHTML =
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-    '<b style="font-size:14px">NammaNaadi bridge</b><button data-x style="border:0;background:#f1f1f6;padding:2px 8px;cursor:pointer">Hide</button></div>' +
+    '<b style="font-size:14px">Swasya bridge</b><button data-x style="border:0;background:#f1f1f6;padding:2px 8px;cursor:pointer">Hide</button></div>' +
     '<div style="color:#8b8b97;margin:2px 0 8px">BenchTwin Serial monitor to ' + esc(cfg.name || "elder") + "</div>" +
     '<div data-status style="font-weight:600"></div>' +
     '<div data-count style="color:#8b8b97;margin-top:4px"></div>' +

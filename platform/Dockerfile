@@ -4,7 +4,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY simulate.py .
-ENV NN_DB=/data/nammanaadi.db
+ENV NN_DB=/data/swasya.db
 VOLUME ["/data"]
 EXPOSE 8000
 # Behind HTTPS (Caddy / nginx / cloud load balancer) also set NN_SECURE_COOKIE=1

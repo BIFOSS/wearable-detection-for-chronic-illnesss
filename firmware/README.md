@@ -2,9 +2,9 @@
 
 | Folder | Board | Use |
 |---|---|---|
-| [`nammanaadi_sim/`](nammanaadi_sim/nammanaadi_sim.ino) | ESP32 DevKit V1 | **BenchTwin simulation**: 8 parts, fall, SOS, wandering, vitals, `NN2` data lines. No SMS, Wi-Fi or OLED code. Ready-made bench to import: [`NammaNaadi-band.benchtwin.json`](nammanaadi_sim/NammaNaadi-band.benchtwin.json) |
-| [`nammanaadi_esp32/`](nammanaadi_esp32/nammanaadi_esp32.ino) | ESP32 DevKit V1 (**recommended**) | Real band: adds MAX30102, SIM800L SMS and calls, Wi-Fi batch upload, OLED |
-| [`nammanaadi/`](nammanaadi/nammanaadi.ino) | Arduino Uno R3 | Real band on a Uno (same features, SIM800L upload) |
+| [`swasya_sim/`](swasya_sim/swasya_sim.ino) | ESP32 DevKit V1 | **BenchTwin simulation**: 8 parts, fall, SOS, wandering, vitals, `NN2` data lines. No SMS, Wi-Fi or OLED code. Ready-made bench to import: [`Swasya-band.benchtwin.json`](swasya_sim/Swasya-band.benchtwin.json) |
+| [`swasya_esp32/`](swasya_esp32/swasya_esp32.ino) | ESP32 DevKit V1 (**recommended**) | Real band: adds MAX30102, SIM800L SMS and calls, Wi-Fi batch upload, OLED |
+| [`swasya/`](swasya/swasya.ino) | Arduino Uno R3 | Real band on a Uno (same features, SIM800L upload) |
 
 The Arduino IDE needs each sketch inside a folder with the same name, so keep these folder names.
 
@@ -30,7 +30,7 @@ NN2,<boot>,<seq>,<pulse>,<spo2>,<skinTemp>,<steps>,<lat>,<lon>,<homeDist>,<statu
 - **Uploads:**
   - ESP32: Wi-Fi batches to `/api/ingest`. A reading is removed from the queue only after the server confirms it.
   - Both boards: SIM800L to `/api/update` as a fallback.
-- **In BenchTwin:** the browser bridge reads these lines from the Serial monitor ([steps](../docs/00-BENCHTWIN-BUILD-GUIDE.md#61-send-benchtwin-data-to-the-nammanaadi-app)).
+- **In BenchTwin:** the browser bridge reads these lines from the Serial monitor ([steps](../docs/00-BENCHTWIN-BUILD-GUIDE.md#61-send-benchtwin-data-to-the-swasya-app)).
 
 ## Libraries
 `MPU6050_light`, `TinyGPSPlus`, `OneWire`, `DallasTemperature`, `U8g2`, plus `Preferences`, `WiFi` and `HTTPClient` (ESP32) or `AltSoftSerial` and `EEPROM` (Uno). For the real MAX30102, add the SparkFun `MAX3010x` library and set `SIM_BENCH 0`.

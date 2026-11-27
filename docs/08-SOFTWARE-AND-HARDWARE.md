@@ -1,4 +1,4 @@
-# NammaNaadi — Software and Hardware, Complete Reference
+# Swasya — Software and Hardware, Complete Reference
 
 One document for the whole system: what each part is, how the parts talk, every setting in [`platform/.env`](../platform/.env.example), and how to run, configure and fix it.
 
@@ -15,7 +15,7 @@ One document for the whole system: what each part is, how the parts talk, every 
 
 ---
 
-## 1. What NammaNaadi is
+## 1. What Swasya is
 
 A screenless wrist band for elderly people in Karnataka, plus a server and a family app.
 
@@ -83,7 +83,7 @@ Wiring steps: [README.md §5](00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwi
 
 ### 3.2 Firmware
 
-File: [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.ino). Passes BenchTwin's Check.
+File: [`firmware/swasya/swasya.ino`](../firmware/swasya/swasya.ino). Passes BenchTwin's Check.
 
 | Item | Detail |
 |---|---|
@@ -93,7 +93,7 @@ File: [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.i
 | Upload | Every `UPLOAD_MIN` minutes: HTTP GET to `CLOUD_URL` with fields 1–8 |
 | Offline queue | 48 readings (≈ 12 h) in EEPROM; sent later with their GPS time |
 | Live tracking | Location SMS every 2 min after SOS, fall or leaving the safe zone |
-| Bridge line | `NNDATA,seq,pulse,spo2,temp,steps,lat,lon,dist,status;` every `BRIDGE_SECONDS` and at once on events; the BenchTwin bridge uploads it ([README §6.1](00-BENCHTWIN-BUILD-GUIDE.md#61-send-benchtwin-data-to-the-nammanaadi-app)) |
+| Bridge line | `NNDATA,seq,pulse,spo2,temp,steps,lat,lon,dist,status;` every `BRIDGE_SECONDS` and at once on events; the BenchTwin bridge uploads it ([README §6.1](00-BENCHTWIN-BUILD-GUIDE.md#61-send-benchtwin-data-to-the-swasya-app)) |
 
 **SMS commands** (only from guardian numbers): `PAIR <pin>`, `G2 <number>`, `WHERE`, `STATUS`, `HOME`, `ZONE <m>`, `TRACK ON`, `TRACK OFF`, `OK`, `K <value>`.
 
@@ -111,7 +111,7 @@ File: [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.i
 
 ### 3.2b ESP32 build (recommended prototype)
 
-File: [`firmware/nammanaadi_esp32/nammanaadi_esp32.ino`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino). Compiles and runs in BenchTwin (ESP32 DevKit V1).
+File: [`firmware/swasya_esp32/swasya_esp32.ino`](../firmware/swasya_esp32/swasya_esp32.ino). Compiles and runs in BenchTwin (ESP32 DevKit V1).
 
 | | Uno | ESP32 |
 |---|---|---|
@@ -272,7 +272,7 @@ python tools/apply_env_to_firmware.py
 | `HW_PAIR_PIN` | `PAIR_PIN` | `4321` | PIN a guardian texts once: `PAIR 4321` |
 | `HW_RADIUS_M` | `DEFAULT_RADIUS_M` | `200` | Safe-zone radius, metres (half at night) |
 | `HW_APN` | `APN` | `airtelgprs.com` | Mobile data APN (BSNL `bsnlnet`, Vi `www`) |
-| `HW_CLOUD_URL` | `CLOUD_URL` | ThingSpeak | `http://<server>:8000/api/update` for the NammaNaadi server |
+| `HW_CLOUD_URL` | `CLOUD_URL` | ThingSpeak | `http://<server>:8000/api/update` for the Swasya server |
 | `HW_DEVICE_KEY` | `TS_WRITE_KEY` | placeholder | Device key from the app (Family & device) |
 | `HW_STEP_K` | `STEP_K` | `0.35` | Step-length constant for dead reckoning |
 | `HW_MAG_DECL_DEG` | `MAG_DECL_DEG` | `-1.5` | Compass declination for Bengaluru |

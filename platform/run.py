@@ -1,4 +1,4 @@
-"""Start the NammaNaadi server with the settings in platform/.env.
+"""Start the Swasya server with the settings in platform/.env.
 
   python run.py
 

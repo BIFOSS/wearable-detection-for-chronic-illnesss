@@ -4,10 +4,10 @@
 
 | Build | Board | Use |
 |---|---|---|
-| **Recommended** | ESP32 DevKit V1 | 520 KB RAM (2,000-reading queue), Wi-Fi, 3 hardware serial ports. Sketch: [`../firmware/nammanaadi_esp32/`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino) |
-| Alternative | Arduino Uno R3 | Original breadboard build. Sketch: [`../firmware/nammanaadi/`](../firmware/nammanaadi/nammanaadi.ino) |
+| **Recommended** | ESP32 DevKit V1 | 520 KB RAM (2,000-reading queue), Wi-Fi, 3 hardware serial ports. Sketch: [`../firmware/swasya_esp32/`](../firmware/swasya_esp32/swasya_esp32.ino) |
+| Alternative | Arduino Uno R3 | Original breadboard build. Sketch: [`../firmware/swasya/`](../firmware/swasya/swasya.ino) |
 
-**Simulation:** [BenchTwin](https://benchtwin.com) uses a lean 8-part ESP32 bench and its own sketch ([`../firmware/nammanaadi_sim/`](../firmware/nammanaadi_sim/nammanaadi_sim.ino)). Its parts are the GY-87, NEO-6M, DS18B20, button, buzzer, and two 10 kΩ knobs standing in for pulse and SpO2. Wiring: [guide §5](../docs/00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step). The SIM800L, battery, motor driver and OLED are on the real band only.
+**Simulation:** [BenchTwin](https://benchtwin.com) uses a lean 8-part ESP32 bench and its own sketch ([`../firmware/swasya_sim/`](../firmware/swasya_sim/swasya_sim.ino)). Its parts are the GY-87, NEO-6M, DS18B20, button, buzzer, and two 10 kΩ knobs standing in for pulse and SpO2. Wiring: [guide §5](../docs/00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step). The SIM800L, battery, motor driver and OLED are on the real band only.
 
 ## Parts (≈ ₹2,500, Indian hobby-market prices, Nov 2026)
 

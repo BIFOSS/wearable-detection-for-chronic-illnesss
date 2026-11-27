@@ -1,4 +1,4 @@
-# NammaNaadi — Prototype (what we build now)
+# Swasya — Prototype (what we build now)
 
 > Hackathon build for Build4Karnataka PS2. Goal: show the **full loop working end to end**: sensors on a wrist → device → cellular → server AI → family phone. It is **not** wearable-sized and **not** a medical device.
 
@@ -16,7 +16,7 @@ Related: [02-FINAL-PRODUCT.md](02-FINAL-PRODUCT.md) (what we will ship) · [03-W
 | Connectivity | **SIM800L** 2G GSM (SMS, calls, GPRS) + physical nano-SIM (Airtel / Vi / BSNL) | AT commands written |
 | Feedback | 0.96" OLED, buzzer, vibration motor, SOS button | Wired in BenchTwin plan |
 | Power | 18650 Li-ion + TP4056 charger; USB 5 V for the Uno | Documented |
-| Server | **NammaNaadi platform**: FastAPI + SQLite + scikit-learn (Python 3.13) | **Built, 7/7 tests pass, browser-tested** |
+| Server | **Swasya platform**: FastAPI + SQLite + scikit-learn (Python 3.13) | **Built, 7/7 tests pass, browser-tested** |
 | Family app | Responsive web app (PWA), English + ಕನ್ನಡ | **Built, tested on phone and laptop sizes** |
 | Fallback cloud | ThingSpeak free tier + MATLAB script | Documented, not run |
 
@@ -51,7 +51,7 @@ Prices: approximate Indian hobby-market prices, Nov 2026. Verify before buying.
 ## 3. Software list (current prototype)
 
 ### 3.1 Device firmware
-File: [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.ino)
+File: [`firmware/swasya/swasya.ino`](../firmware/swasya/swasya.ino)
 
 | Item | Detail |
 |---|---|
@@ -109,7 +109,7 @@ Folder: [`platform/`](../platform/README.md)
 | Guardian SMS commands (WHERE, HOME, ZONE, TRACK, OK) | ✅ | SIM800L text mode |
 | Pulse, SpO2 | ✅ real breadboard · knobs in BenchTwin | MAX30102 |
 | Skin temperature | ✅ | DS18B20 (not body temperature) |
-| Cloud AI early warning + family accounts + app | ✅ | NammaNaadi platform |
+| Cloud AI early warning + family accounts + app | ✅ | Swasya platform |
 | ECG, AF check, cuffless BP trend | ❌ | Final product (needs ECG + PPG chip) |
 | Two-way voice on SOS | ❌ | Final product (mic + speaker) |
 | 4G / Jio / VoLTE | ❌ (2G only) | Final product |
@@ -134,7 +134,7 @@ Folder: [`platform/`](../platform/README.md)
 | Storage | 1 KB EEPROM | 8 MB low-power NOR flash |
 | Feedback | OLED, buzzer, coin motor | Screenless: LED ring, LRA haptic, speaker (Kannada voice) |
 | Power | 18650 + TP4056 + USB | 400 mAh curved Li-po + PMIC + slide-on charger |
-| Cloud | NammaNaadi platform (SQLite, one server) | Same platform on managed Indian cloud (PostgreSQL / TimescaleDB) |
+| Cloud | Swasya platform (SQLite, one server) | Same platform on managed Indian cloud (PostgreSQL / TimescaleDB) |
 
 ---
 

@@ -64,7 +64,7 @@ def _call(system, text, schema=None, max_tokens=1024, model=None):
         body["response_format"] = {"type": "json_schema",
                                    "json_schema": {"name": "review", "strict": True, "schema": _strict(schema)}}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST", headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "NammaNaadi"})
+        "Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Swasya"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
             out = json.loads(r.read())

@@ -1,6 +1,5 @@
-# NammaNaadi — Cellular Early-Warning Wearable for Karnataka's Elderly
+# Swasya — Cellular Early-Warning Wearable for Karnataka's Elderly
 
-> *Naadi* (ನಾಡಿ) = pulse. *Namma* = our. "Our pulse, watched over."
 > Build4Karnataka · PS2 Wearable-Based Early Warning System · Partner: Nitte Pharma Innovation Centre
 
 ---
@@ -13,7 +12,7 @@ A standalone (no phone needed) 4G + GNSS wrist device that streams **feature sum
 
 ## 1. Problem-statement fit (PS2 checklist)
 
-| PS2 requirement | NammaNaadi answer |
+| PS2 requirement | Swasya answer |
 |---|---|
 | Personal baseline | Cloud-side 14-day lagged robust baseline (median/MAD), per time-of-day bin, activity-conditioned (HR-over-steps) |
 | Anomaly detection | 4 stacked detectors: NEWS2 absolute → robust z → EWMA/CUSUM drift → LSTM autoencoder (multivariate) |
@@ -35,7 +34,7 @@ A standalone (no phone needed) 4G + GNSS wrist device that streams **feature sum
 
 ## 3. What it detects — 8 pathways to critical illness
 
-India: non-communicable diseases cause ~62–65% of deaths (ICMR India State-Level Disease Burden). Elderly Indians mostly have multiple conditions at once. Rather than "detect every disease", NammaNaadi watches the **8 physiological pathways** that turn chronic illness into emergencies.
+India: non-communicable diseases cause ~62–65% of deaths (ICMR India State-Level Disease Burden). Elderly Indians mostly have multiple conditions at once. Rather than "detect every disease", Swasya watches the **8 physiological pathways** that turn chronic illness into emergencies.
 
 | # | Pathway (chronic condition) | Critical endpoint it prevents | Signals used | Cloud detection logic |
 |---|---|---|---|---|
@@ -158,9 +157,9 @@ GNSS / cell ID / PDR ─► position                         ─► L3 EWMA + CU
 
 ## 7. Location without network — "train-in-the-forest" mode
 
-A train in a forest knows where it is from **wheel odometry** (distance), **gyro** (heading), **track geometry** (it can only be on the rails) and **balises** (fixed trackside beacons that reset error). NammaNaadi copies each piece:
+A train in a forest knows where it is from **wheel odometry** (distance), **gyro** (heading), **track geometry** (it can only be on the rails) and **balises** (fixed trackside beacons that reset error). Swasya copies each piece:
 
-| Train | NammaNaadi |
+| Train | Swasya |
 |---|---|
 | Wheel tachometer (distance) | Step detection × personalised step length |
 | Gyro / heading | Gyro + tilt-compensated magnetometer fusion |
@@ -195,7 +194,7 @@ Cloud runs a **Kalman smoother (Rauch–Tung–Striebel)** over the whole offlin
 
 **Signal quality gate** — packet usable only if `SQI_ppg ≥ 0.8` (perfusion index, motion energy, template correlation). Else → "Insufficient data".
 
-**L1 — Home-NEWS2 (absolute danger).** NEWS2 (Royal College of Physicians) scores RR, SpO2, systolic BP, HR, temperature and consciousness. NammaNaadi measures 5 of 6; consciousness replaced by "unresponsive after alert / no movement". Score ≥ 5 → Red, ≥ 7 → SOS-level escalation.
+**L1 — Home-NEWS2 (absolute danger).** NEWS2 (Royal College of Physicians) scores RR, SpO2, systolic BP, HR, temperature and consciousness. Swasya measures 5 of 6; consciousness replaced by "unresponsive after alert / no movement". Score ≥ 5 → Red, ≥ 7 → SOS-level escalation.
 
 **L2 — Personal baseline (robust z):**
 `z = (x − median_baseline) / (1.4826 · MAD_baseline + ε)`

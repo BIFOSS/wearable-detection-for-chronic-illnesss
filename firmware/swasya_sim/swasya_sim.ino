@@ -1,4 +1,4 @@
-/* NammaNaadi band: BenchTwin simulation sketch (ESP32 DevKit V1, 8 parts).
+/* Swasya band: BenchTwin simulation sketch (ESP32 DevKit V1, 8 parts).
 
    Only what the PS 2 demo needs, nothing for real-hardware power or radios:
      ESP32 DevKit V1    the band's brain
@@ -9,12 +9,12 @@
      push button        SOS (hold 2 s) / "I am OK" (press during the fall countdown)
      active buzzer      fall countdown, SOS, wandering alarm
 
-   Every 10 s it prints one reading for the NammaNaadi app (the browser bridge reads it):
+   Every 10 s it prints one reading for the Swasya app (the browser bridge reads it):
      NN2,<boot>,<seq>,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;
    status: 0 ok, 1 outside safe zone, 2 fall + no response, 3 SOS button, 4 low SpO2,
            5 abnormal resting pulse, 6 high skin temperature; +10 = position from dead reckoning.
    The server turns these into family alerts (app, SMS gateway). On the real band the full sketch
-   (../nammanaadi_esp32) also sends SMS and calls through the SIM800L.
+   (../swasya_esp32) also sends SMS and calls through the SIM800L.
 
    Serial commands (type in the Serial monitor): HOME = this position is home, ZONE <metres>, STATUS
 */
@@ -128,7 +128,7 @@ void raise(int code, const char* text) {    // safety event: alarm now, send a r
 // ---------------- 6. MOTION: steps, heading, fall ---
 void updateHeading() {
   // Heading from the gyro (MPU-6050 yaw). BenchTwin does not simulate raw I2C register access,
-  // so the GY-87's HMC5883L compass is used only on the real band (../nammanaadi_esp32).
+  // so the GY-87's HMC5883L compass is used only on the real band (../swasya_esp32).
   headingDeg = -mpu.getAngleZ();
   while (headingDeg < 0) headingDeg += 360;
   while (headingDeg >= 360) headingDeg -= 360;
@@ -279,7 +279,7 @@ void setup() {
   if (hasTemp) tempSensor.requestTemperatures();
   gpsSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);   // after the IMU calibration, so no GPS bytes pile up
 
-  Serial.print("NammaNaadi sim boot "); Serial.print(bootId);
+  Serial.print("Swasya sim boot "); Serial.print(bootId);
   Serial.print(" IMU "); Serial.print(hasImu);
   Serial.print(" TEMP "); Serial.println(hasTemp);
   buzz(100);

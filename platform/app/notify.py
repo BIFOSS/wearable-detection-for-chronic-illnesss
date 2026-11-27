@@ -34,6 +34,6 @@ def alert_created(elder, alert):
         return
     people = db.query("SELECT u.phone FROM memberships m JOIN users u ON u.id = m.user_id "
                       "WHERE m.elder_id = ? AND m.role IN ('owner','guardian') AND u.phone <> ''", (elder["id"],))
-    msg = f"NammaNaadi: {elder['name']} - {alert['title']}. {alert['detail']} Not a diagnosis."
+    msg = f"Swasya: {elder['name']} - {alert['title']}. {alert['detail']} Not a diagnosis."
     for p in people:
         threading.Thread(target=_post, args=({"to": p["phone"], "message": msg},), daemon=True).start()

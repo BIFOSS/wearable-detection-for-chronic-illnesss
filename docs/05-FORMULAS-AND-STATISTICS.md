@@ -1,8 +1,8 @@
-# NammaNaadi — Formulas and Statistical Analysis
+# Swasya — Formulas and Statistical Analysis
 
 Every formula the system uses, where it runs, and the exact numbers in the code. Thresholds marked **demo** are settings we froze before testing; they are not clinically validated cut-offs.
 
-Code: wrist = [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.ino) · server = [`platform/app/engine.py`](../platform/app/engine.py), [`features.py`](../platform/app/features.py), [`models.py`](../platform/app/models.py) · evaluation = [`platform/train.py`](../platform/train.py)
+Code: wrist = [`firmware/swasya/swasya.ino`](../firmware/swasya/swasya.ino) · server = [`platform/app/engine.py`](../platform/app/engine.py), [`features.py`](../platform/app/features.py), [`models.py`](../platform/app/models.py) · evaluation = [`platform/train.py`](../platform/train.py)
 
 ---
 

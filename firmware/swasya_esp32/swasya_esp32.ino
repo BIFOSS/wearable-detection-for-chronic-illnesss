@@ -1,5 +1,5 @@
 // =====================================================================
-//  NammaNaadi prototype firmware - ESP32 DevKit (recommended build)
+//  Swasya prototype firmware - ESP32 DevKit (recommended build)
 //  Elderly early-warning band: vitals, fall SOS, dementia wandering
 //  (safe zone + GPS to guardians), dead reckoning, reliable uploads.
 //
@@ -18,7 +18,7 @@
 //     BenchTwin bridge or a USB cable.
 //
 //  Edge = deterministic signal processing + safety thresholds only.
-//  All learning runs on the NammaNaadi server.
+//  All learning runs on the Swasya server.
 //
 //  Libraries (all available in BenchTwin and the Arduino Library Manager):
 //    MPU6050_light, TinyGPSPlus, DallasTemperature, OneWire, U8g2,
@@ -38,8 +38,8 @@
 #define DEVICE_NAME   "Appa"                              // shown in SMS to family
 #define PAIR_PIN      "4321"                              // SMS "PAIR 4321" sets guardian 1
 #define APN           "airtelgprs.com"                    // BSNL: "bsnlnet"  Vi: "www"
-#define INGEST_URL    "http://192.168.1.20:8000/api/ingest"   // NammaNaadi server, batch upload (Wi-Fi)
-#define CLOUD_URL     "http://192.168.1.20:8000/api/update"   // NammaNaadi server, single upload (SIM800L)
+#define INGEST_URL    "http://192.168.1.20:8000/api/ingest"   // Swasya server, batch upload (Wi-Fi)
+#define CLOUD_URL     "http://192.168.1.20:8000/api/update"   // Swasya server, single upload (SIM800L)
 #define DEVICE_KEY    "XXXXXXXXXXXXXXXX"                  // device key from the app (Family & device)
 #define WIFI_SSID     "your-wifi"
 #define WIFI_PASS     "your-wifi-password"
@@ -216,7 +216,7 @@ void sendSms(String num, String head) {
   if (!gsmReady) return;
   gsm.print("AT+CMGS=\""); gsm.print(num); gsm.print("\"\r");
   if (!gsmWait(">", 3000)) { Serial.println("[SMS] no prompt"); return; }
-  gsm.print("NammaNaadi: "); gsm.print(DEVICE_NAME); gsm.print(' '); gsm.println(head);
+  gsm.print("Swasya: "); gsm.print(DEVICE_NAME); gsm.print(' '); gsm.println(head);
   gsm.print("HR "); gsm.print(hr); gsm.print(" SpO2 "); gsm.print(spo2); gsm.print("% T "); gsm.print(tempC, 1); gsm.println("C");
   if (posSrc == 'N') gsm.println("Location: no fix yet");
   else {
@@ -579,7 +579,7 @@ void buttonTick() {
 
 void drawScreen() {
   char b[17];
-  snprintf(b, sizeof(b), "NammaNaadi   %c", posSrc); oled.drawString(0, 0, b);
+  snprintf(b, sizeof(b), "Swasya   %c", posSrc); oled.drawString(0, 0, b);
   snprintf(b, sizeof(b), "HR %3d", hr); oled.draw2x2String(0, 2, b);
   snprintf(b, sizeof(b), "SpO2 %3d%% ", spo2); oled.drawString(0, 4, b);
   char tb[8]; dtostrf(tempC, 4, 1, tb); snprintf(b, sizeof(b), "Temp      %s", tb); oled.drawString(0, 5, b);
@@ -604,7 +604,7 @@ void setup() {
   bootId[6] = 0;
 
   oled.begin(); oled.setPowerSave(0); oled.setFont(u8x8_font_chroma48medium8_r);
-  oled.drawString(0, 0, "NammaNaadi");
+  oled.drawString(0, 0, "Swasya");
   oled.drawString(0, 2, "Starting...");
 
   hasImu = mpu.begin(1, 2) == 0;            // gyro +/-500 dps, accel +/-8 g
@@ -620,7 +620,7 @@ void setup() {
   gsmReady = gsmCmd("AT", "OK", 2000);
   if (gsmReady) { gsmCmd("ATE0", "OK", 2000); gsmCmd("AT+CMGF=1", "OK", 2000); gsmCmd("AT+CNMI=2,2,0,0,0", "OK", 2000); }
 
-  Serial.print("NammaNaadi ESP32 boot "); Serial.print(bootId);
+  Serial.print("Swasya ESP32 boot "); Serial.print(bootId);
   Serial.print(" IMU "); Serial.print(hasImu); Serial.print(" MAG "); Serial.print(hasMag);
   Serial.print(" TEMP "); Serial.print(hasTemp); Serial.print(" GSM "); Serial.print(gsmReady);
   Serial.print(" guardian1 "); Serial.println(g1.length() ? g1 : "(none: SMS PAIR <pin>)");

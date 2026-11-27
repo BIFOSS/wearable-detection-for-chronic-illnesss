@@ -1,6 +1,6 @@
-# NammaNaadi Platform — server, AI engine and family app
+# Swasya Platform — server, AI engine and family app
 
-The server side of NammaNaadi. It covers all four parts of the PS2 brief:
+The server side of Swasya. It covers all four parts of the PS2 brief:
 
 | PS2 asks for | Platform answer |
 |---|---|
@@ -154,11 +154,11 @@ Works on any screen: mobile-first layout, large touch targets, light and dark th
 **Docker (any VM, e.g. AWS ap-south-2 Hyderabad / Mumbai for data residency):**
 
 ```powershell
-docker build -t nammanaadi platform
+docker build -t swasya platform
 ```
 
 ```powershell
-docker run -d -p 8000:8000 -v nammanaadi-data:/data -e NN_SECURE_COOKIE=1 nammanaadi
+docker run -d -p 8000:8000 -v swasya-data:/data -e NN_SECURE_COOKIE=1 swasya
 ```
 
 Put HTTPS in front (Caddy, nginx or the cloud load balancer). The family app must be served over HTTPS for install and notifications to work on phones.

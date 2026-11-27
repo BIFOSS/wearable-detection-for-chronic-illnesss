@@ -1,6 +1,6 @@
-# NammaNaadi — Final Product (what we expect to ship)
+# Swasya — Final Product (what we expect to ship)
 
-> A screenless, phone-free, cellular wrist band for elderly people in Karnataka. It is worn day and night, sends SOS and wandering alerts directly by SMS / call, and streams vitals to the NammaNaadi AI platform, which warns families about slow deterioration.
+> A screenless, phone-free, cellular wrist band for elderly people in Karnataka. It is worn day and night, sends SOS and wandering alerts directly by SMS / call, and streams vitals to the Swasya AI platform, which warns families about slow deterioration.
 
 Related: [01-PROTOTYPE.md](01-PROTOTYPE.md) · [03-WATCH-DESIGN.md](03-WATCH-DESIGN.md) · [00-RESEARCH-DESIGN.md](00-RESEARCH-DESIGN.md) (research, formulas, evidence)
 
@@ -23,7 +23,7 @@ Chip names below are **target choices**. Confirm each against current datasheets
 
 ### Two models (to stay affordable)
 
-| | **NammaNaadi Lite** | **NammaNaadi Care** |
+| | **Swasya Lite** | **Swasya Care** |
 |---|---|---|
 | For | Wandering, falls, basic vitals | Chronic illness monitoring (heart, lung, diabetes, BP) |
 | Fall + SOS + two-way voice | ✅ | ✅ |
@@ -85,7 +85,7 @@ Ways to reach more families: CSR / government elder-care schemes, hospital disch
 
 ## 4. Cloud platform (final)
 
-Same NammaNaadi platform as the prototype ([`platform/`](../platform/README.md)), scaled.
+Same Swasya platform as the prototype ([`platform/`](../platform/README.md)), scaled.
 
 | Area | Prototype | Final |
 |---|---|---|

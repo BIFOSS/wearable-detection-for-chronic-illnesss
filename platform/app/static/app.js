@@ -1,4 +1,4 @@
-/* NammaNaadi family app: one responsive page for phones, tablets and laptops. No build step. */
+/* Swasya family app: one responsive page for phones, tablets and laptops. No build step. */
 "use strict";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -233,7 +233,7 @@ function deviceBox(e, key) {
   const server = location.origin;
   return `<div class="field"><label>Device ID</label><div class="code">${esc(e.device_id)}</div></div>
     <div class="field"><label>Device key (secret)</label><div class="code">${esc(key)}</div></div>
-    <p class="hint">Put these two lines in the firmware (<code>nammanaadi.ino</code>, section 2), then upload it to the device:</p>
+    <p class="hint">Put these two lines in the firmware (<code>swasya.ino</code>, section 2), then upload it to the device:</p>
     <div class="code">#define CLOUD_URL     "${esc(server.replace("https://", "http://"))}/api/update"<br>#define TS_WRITE_KEY  "${esc(key)}"</div>`;
 }
 // ------------------------------------------------------------ BenchTwin simulator link (prototype)
@@ -248,8 +248,8 @@ function benchTwinCard(e) {
     <p class="hint">The simulated band has no internet in BenchTwin, so a small bridge reads the <b>NN2</b> lines from BenchTwin's
       Serial monitor and sends them here as ${esc(e.name)}'s readings. Use Chrome or Edge on a computer.</p>
     <ol style="margin:10px 0 14px;padding-inline-start:20px;line-height:1.9">
-      <li>Drag this button to your bookmarks bar: <a class="btn small" href="${esc(href)}" onclick="event.preventDefault()" title="Drag me to the bookmarks bar">NammaNaadi bridge: ${esc(e.name)}</a></li>
-      <li>Open <a href="https://benchtwin.com/#app" target="_blank" rel="noopener">BenchTwin</a>, open your NammaNaadi project and press <b>Upload &amp; simulate</b>.</li>
+      <li>Drag this button to your bookmarks bar: <a class="btn small" href="${esc(href)}" onclick="event.preventDefault()" title="Drag me to the bookmarks bar">Swasya bridge: ${esc(e.name)}</a></li>
+      <li>Open <a href="https://benchtwin.com/#app" target="_blank" rel="noopener">BenchTwin</a>, open your Swasya project and press <b>Upload &amp; simulate</b>.</li>
       <li>Click the bookmark while the BenchTwin tab is open. A small panel shows each reading it sends.</li>
       <li>Click <b>Connect through a window</b> once and keep the small window open. BenchTwin only connects to https addresses,
         so a server on <code>http://localhost</code> is always reached through this window. Allow pop-ups for benchtwin.com if asked.</li>
@@ -611,7 +611,7 @@ async function pollFeed() {
     navigator.vibrate?.([300, 150, 300]);
     if ("Notification" in window && Notification.permission === "granted") {
       const reg = await navigator.serviceWorker?.getRegistration();
-      const opts = { body: "Tap to open NammaNaadi", data: `/#/e/${top.elder_id}/overview`, tag: `nn-${top.id}`, requireInteraction: top.level === "sos" };
+      const opts = { body: "Tap to open Swasya", data: `/#/e/${top.elder_id}/overview`, tag: `nn-${top.id}`, requireInteraction: top.level === "sos" };
       reg ? reg.showNotification(text, opts) : new Notification(text, opts);
     }
     if (location.hash.includes(`/e/${top.elder_id}/`) || location.hash === "#/" || !location.hash) render();

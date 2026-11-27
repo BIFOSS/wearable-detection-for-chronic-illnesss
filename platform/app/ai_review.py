@@ -52,7 +52,7 @@ SCHEMA = {
     "required": ["risk", "confidence", "pathway", "reasons", "family_message", "check_next"],
 }
 
-SYSTEM = """You are the second-opinion reviewer in NammaNaadi, an early-warning service for elderly people in
+SYSTEM = """You are the second-opinion reviewer in Swasya, an early-warning service for elderly people in
 Karnataka who wear a health band. A validated statistical engine has already analysed the person's data
 against their own 14-day baseline. You receive its numbers as JSON (no name, no location).
 

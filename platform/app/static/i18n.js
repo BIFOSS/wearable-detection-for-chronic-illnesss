@@ -1,4 +1,4 @@
-/* NammaNaadi interface languages.
+/* Swasya interface languages.
    English is complete. Other languages are first drafts: have a native speaker review each one before release.
    Missing keys fall back to English. {name} and {n} are filled in by the app. */
 "use strict";

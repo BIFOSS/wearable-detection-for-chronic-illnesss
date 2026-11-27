@@ -1,6 +1,6 @@
-# NammaNaadi — Band Design (screenless, WHOOP-style form factor)
+# Swasya — Band Design (screenless, WHOOP-style form factor)
 
-> Design direction requested: a **screenless strap** like the WHOOP band (a small sensor puck on a soft strap, no display, worn 24 × 7). This document adapts that form factor for **elderly users in Karnataka**: they need an SOS button, voice, and clear lights, because they cannot rely on a phone app or a screen. NammaNaadi's band is our own design; it uses no WHOOP branding, parts or artwork.
+> Design direction requested: a **screenless strap** like the WHOOP band (a small sensor puck on a soft strap, no display, worn 24 × 7). This document adapts that form factor for **elderly users in Karnataka**: they need an SOS button, voice, and clear lights, because they cannot rely on a phone app or a screen. Swasya's band is our own design; it uses no WHOOP branding, parts or artwork.
 
 Related: [02-FINAL-PRODUCT.md](02-FINAL-PRODUCT.md) (chips) · [01-PROTOTYPE.md](01-PROTOTYPE.md) (current build) · [04-SIM-ESIM.md](04-SIM-ESIM.md) (why a soldered eSIM, no SIM tray)
 

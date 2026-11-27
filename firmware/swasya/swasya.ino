@@ -1,5 +1,5 @@
 // =====================================================================
-//  NammaNaadi MVP firmware - Arduino Uno R3
+//  Swasya MVP firmware - Arduino Uno R3
 //  Elderly early-warning wearable: vitals, fall SOS, dementia wandering
 //  (geofence + GPS to guardians), offline dead reckoning, cloud upload.
 //
@@ -22,8 +22,8 @@
 #define DEVICE_NAME   "Appa"                 // shown in SMS to family
 #define PAIR_PIN      "4321"                 // SMS "PAIR 4321" sets guardian 1
 #define APN           "airtelgprs.com"       // BSNL: "bsnlnet"  Vi: "www"
-#define CLOUD_URL     "http://api.thingspeak.com/update"   // or your NammaNaadi server: "http://<server>/api/update"
-#define TS_WRITE_KEY  "XXXXXXXXXXXXXXXX"     // ThingSpeak Write API key, or the device key from the NammaNaadi app
+#define CLOUD_URL     "http://api.thingspeak.com/update"   // or your Swasya server: "http://<server>/api/update"
+#define TS_WRITE_KEY  "XXXXXXXXXXXXXXXX"     // ThingSpeak Write API key, or the device key from the Swasya app
 #define DEFAULT_RADIUS_M 200                 // safe-zone radius around home
 #define STEP_K        0.35f                  // Weinberg step-length constant
 #define MAG_DECL_DEG  -1.5f                  // Bengaluru magnetic declination (verify at NOAA)
@@ -187,7 +187,7 @@ void sendSms(const char* num, FSTR head) {
   Serial.print(F("[SMS] ")); Serial.print(num); Serial.print(F(": ")); Serial.println(head);
   gsm.print(F("AT+CMGS=\"")); gsm.print(num); gsm.print(F("\"\r"));
   if (!gsmWait(">", 3000)) { Serial.println(F("[SMS] no prompt")); return; }
-  gsm.print(F("NammaNaadi: ")); gsm.print(F(DEVICE_NAME)); gsm.print(' ');
+  gsm.print(F("Swasya: ")); gsm.print(F(DEVICE_NAME)); gsm.print(' ');
   gsm.println(head);
   gsm.print(F("HR ")); gsm.print(hr); gsm.print(F(" SpO2 ")); gsm.print(spo2);
   gsm.print(F("% T ")); gsm.print(tempC, 1); gsm.println('C');
@@ -517,7 +517,7 @@ void buttonTick() {
 // ---------------- 14. DISPLAY ---------------------------
 void drawScreen() {
   char b[17];
-  snprintf(b, sizeof(b), "NammaNaadi   %c", posSrc); oled.drawString(0, 0, b);
+  snprintf(b, sizeof(b), "Swasya   %c", posSrc); oled.drawString(0, 0, b);
   snprintf(b, sizeof(b), "HR %3u", hr);              oled.draw2x2String(0, 2, b);
   snprintf(b, sizeof(b), "SpO2 %3u%% ", spo2);         oled.drawString(0, 4, b);
   char tb[8]; dtostrf(tempC, 4, 1, tb); snprintf(b, sizeof(b), "Temp      %s", tb); oled.drawString(0, 5, b);
@@ -542,7 +542,7 @@ void setup() {
   bootId[6] = 0;
 
   oled.begin(); oled.setPowerSave(0); oled.setFont(u8x8_font_chroma48medium8_r);
-  oled.drawString(0, 0, "NammaNaadi");
+  oled.drawString(0, 0, "Swasya");
   oled.drawString(0, 2, "Starting...");
 
   hasImu = mpu.begin(1, 2) == 0;       // gyro +/-500 dps, accel +/-8 g (falls exceed 2 g)
@@ -562,7 +562,7 @@ void setup() {
   oled.clear(); beep(100);
 }
 
-// One machine-readable line per reading on the Serial port. The NammaNaadi bridge reads it from the
+// One machine-readable line per reading on the Serial port. The Swasya bridge reads it from the
 // BenchTwin Serial monitor (or a USB cable) and uploads it, because the simulated SIM800L has no internet.
 // NN2,<boot>S,seq,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;
 void bridgeLine() {

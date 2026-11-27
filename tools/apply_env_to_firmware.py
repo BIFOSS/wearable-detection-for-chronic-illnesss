@@ -1,6 +1,6 @@
 """Copy the hardware (HW_*) settings from platform/.env into the Arduino sketch.
 
-  python tools/apply_env_to_firmware.py            # writes firmware/nammanaadi/nammanaadi.ino
+  python tools/apply_env_to_firmware.py            # writes firmware/swasya/swasya.ino
   python tools/apply_env_to_firmware.py --check    # only shows what would change
 
 Only the values of the #define lines in sections 1 and 2 of the sketch change. Pins are wiring,
@@ -13,7 +13,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV = os.path.join(ROOT, "platform", ".env")
-INO = os.path.join(ROOT, "firmware", "nammanaadi", "nammanaadi.ino")
+INO = os.path.join(ROOT, "firmware", "swasya", "swasya.ino")
 
 # .env key -> (#define name, kind)   kind: int | float | text | flag
 MAP = {

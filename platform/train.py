@@ -1,4 +1,4 @@
-"""Training, export and evaluation for NammaNaadi models.
+"""Training, export and evaluation for Swasya models.
 
   python train.py population [--real-only]   train the population model all personal models fine-tune from
   python train.py export --out dataset.csv   de-identified feature table + labels, to train any external model
@@ -256,7 +256,7 @@ def gemini_tune(train_uri, val_uri, base, epochs):
     from google.genai import types
     client = _vertex_client()
     cfg = types.CreateTuningJobConfig(
-        tuned_model_display_name="nammanaadi-review", epoch_count=epochs,
+        tuned_model_display_name="swasya-review", epoch_count=epochs,
         validation_dataset=types.TuningValidationDataset(gcs_uri=val_uri) if val_uri else None)
     job = client.tunings.tune(base_model=base, training_dataset=types.TuningDataset(gcs_uri=train_uri), config=cfg)
     print(f"Tuning job started: {job.name}\nState: {job.state}\nCheck it with: python train.py gemini-status --job {job.name}")

@@ -1,4 +1,4 @@
-# NammaNaadi — SIM Design: eSIM vs physical SIM vs iSIM
+# Swasya — SIM Design: eSIM vs physical SIM vs iSIM
 
 > Which SIM makes the band **smaller, more comfortable, more reliable and easier to run**, and how to set it up for a screenless elder band in India.
 
@@ -77,7 +77,7 @@ These matter for the prototype and a 10-unit pilot, not for a product.
 
 ## 4. Which eSIM standard fits a screenless band
 
-| GSMA standard | Made for | Fit for NammaNaadi |
+| GSMA standard | Made for | Fit for Swasya |
 |---|---|---|
 | **SGP.22** (consumer) | Phones and watches with a screen; user scans a QR code; watch profiles usually tied to a paired phone number | ❌ Our band has no screen and no paired phone |
 | **SGP.02** (M2M) | Industrial devices; operator-managed (push) | ⚠️ Works, but tied to one operator's platform; switching operators is harder |
@@ -105,7 +105,7 @@ These matter for the prototype and a 10-unit pilot, not for a product.
 
 ---
 
-## 6. eSIM life cycle for a NammaNaadi band
+## 6. eSIM life cycle for a Swasya band
 
 ```text
 FACTORY            ACTIVATION (app)            DAILY USE                    CHANGE / END

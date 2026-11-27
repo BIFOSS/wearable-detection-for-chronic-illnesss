@@ -1,6 +1,5 @@
-# NammaNaadi — Budget Early-Warning Wearable for Karnataka's Elderly
+# Swasya — Budget Early-Warning Wearable for Karnataka's Elderly
 
-> *Naadi* (ನಾಡಿ) = pulse · *Namma* = our
 > Build4Karnataka · **PS2 Wearable-Based Early Warning System** · Partner: Nitte Pharma Innovation Centre
 
 A phone-free wrist device. It:
@@ -25,7 +24,7 @@ Project overview and folder map: [../README.md](../README.md). This guide covers
 5. [Build it in BenchTwin, step by step](#5-build-it-in-benchtwin-step-by-step)
 6. [Test it in BenchTwin](#6-test-it-in-benchtwin)
 7. [Move to a real breadboard](#7-move-to-a-real-breadboard)
-8. [Cloud: NammaNaadi platform or ThingSpeak](#8-cloud-nammanaadi-platform-or-thingspeak)
+8. [Cloud: Swasya platform or ThingSpeak](#8-cloud-swasya-platform-or-thingspeak)
 9. [Guardian SMS commands](#9-guardian-sms-commands)
 10. [Judge demo script (3 minutes)](#10-judge-demo-script-3-minutes)
 11. [Why it is innovative](#11-why-it-is-innovative)
@@ -56,7 +55,7 @@ This project uses the structure from [Weizhena/Deep-Research-skills](https://git
 
 **Fields studied for every item:** critical endpoint · wearable signal · MVP detection (wrist) · cloud detection · alert · evidence · `[uncertain]` gaps.
 
-**Items, with results.** These are the 9 pathways from chronic illness to emergency that NammaNaadi watches:
+**Items, with results.** These are the 9 pathways from chronic illness to emergency that Swasya watches:
 
 | # | Item (pathway) | Critical endpoint | Signal (MVP) | Wrist rule (instant) | Cloud logic (trend) | Evidence / note |
 |---|---|---|---|---|---|---|
@@ -89,7 +88,7 @@ This project uses the structure from [Weizhena/Deep-Research-skills](https://git
  └──────────────┬──────────────────────┬───────────────┘
                 │ SMS / call (instant) │ GPRS every 15 min
                 ▼                      ▼
-     Son / daughter / carer    NammaNaadi platform (server)
+     Son / daughter / carer    Swasya platform (server)
      (any phone, Google        ├─ AI engine after every upload:
       Maps link)               │   time-of-day personal baseline,
                                │   z-score, EWMA/CUSUM, NEWS2,
@@ -160,7 +159,7 @@ The real band uses the full sketch ([section 7](#7-move-to-a-real-breadboard)).
 
 ### Fastest: import the ready-made bench (1 minute)
 1. Go to **https://benchtwin.com** → **Start building**.
-2. **File → Share or import a project → Import a project → Choose a file…** and pick [`firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json`](../firmware/nammanaadi_sim/NammaNaadi-band.benchtwin.json).
+2. **File → Share or import a project → Import a project → Choose a file…** and pick [`firmware/swasya_sim/Swasya-band.benchtwin.json`](../firmware/swasya_sim/Swasya-band.benchtwin.json).
 
    You get all 8 parts, the 20 wires and the sketch in one step. Circuit checks show **No problems**.
 3. Press **Simulate**.
@@ -199,12 +198,12 @@ Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 
 Circuit checks (right panel) should say **No problems**, with "GY-87 IMU is ready" and both knobs "ready".
 
 ### Step 3. Code
-1. Click **Code**. Delete the generated code and paste everything from [`firmware/nammanaadi_sim/nammanaadi_sim.ino`](../firmware/nammanaadi_sim/nammanaadi_sim.ino). There are no settings to edit.
+1. Click **Code**. Delete the generated code and paste everything from [`firmware/swasya_sim/swasya_sim.ino`](../firmware/swasya_sim/swasya_sim.ino). There are no settings to edit.
 2. Click **Check**. Expected: `Compiles.`
 3. Click **Upload & simulate** (or **Simulate**). The Serial monitor shows:
 
 ```text
-NammaNaadi sim boot WTQ0UB IMU 1 TEMP 1
+Swasya sim boot WTQ0UB IMU 1 TEMP 1
 [HOME] set to 37.774930,-122.419416
 NN2,WTQ0UB,1,75,96,22.00,0,37.774930,-122.419416,0,0;
 ```
@@ -227,7 +226,7 @@ Status codes in the last field of each `NN2` line:
 - `5` abnormal resting pulse;
 - `6` high skin temperature.
 
-Add 10 when the position comes from dead reckoning. The NammaNaadi app turns these into family alerts. All controls are in the left **Simulate** panel while the simulation runs.
+Add 10 when the position comes from dead reckoning. The Swasya app turns these into family alerts. All controls are in the left **Simulate** panel while the simulation runs.
 
 | # | Test | How in BenchTwin | Expected on Serial | Checked |
 |---|---|---|---|---|
@@ -251,7 +250,7 @@ Tips:
 
 If a simulated part cannot be driven the way a test needs (BenchTwin is in beta), note it and show that step on the real breadboard.
 
-### 6.1 Send BenchTwin data to the NammaNaadi app
+### 6.1 Send BenchTwin data to the Swasya app
 
 BenchTwin has no internet for the simulated board (real web requests are only in BenchTwin Pro). So the sketch prints one reading every 10 s to the Serial monitor:
 
@@ -263,10 +262,10 @@ A **bridge** that runs in the BenchTwin tab reads those lines and saves them in 
 
 1. Start the server (`python run.py` in `platform/`) and log in.
 2. Add an elder for the prototype (for example "BenchTwin prototype"), then open **Family & device**. The **BenchTwin simulator** card is shown to the owner.
-3. Drag the **NammaNaadi bridge** button to your browser's bookmarks bar. If you can't use bookmarks, click **Copy code for the browser console** instead.
-4. In BenchTwin, open the NammaNaadi project and press **Upload & simulate**.
+3. Drag the **Swasya bridge** button to your browser's bookmarks bar. If you can't use bookmarks, click **Copy code for the browser console** instead.
+4. In BenchTwin, open the Swasya project and press **Upload & simulate**.
 5. In the BenchTwin tab, click the bookmark, or press F12, open Console and paste the code. A panel appears at the bottom right.
-6. Click **Connect through a window** once and keep the small "NammaNaadi relay" window open. Allow pop-ups for benchtwin.com if asked.
+6. Click **Connect through a window** once and keep the small "Swasya relay" window open. Allow pop-ups for benchtwin.com if asked.
 
    Why a window: BenchTwin's page may only connect to **https** addresses (its security policy). A server on `http://localhost` is therefore never reached directly. The relay window belongs to your server, so it can upload for the page. Use **Chrome or Edge on a computer**. Browsers that open pop-ups in the same tab (some built-in or in-app browsers) replace BenchTwin with the relay page, and the link stops.
 
@@ -290,7 +289,7 @@ Settings: `HW_BRIDGE_SECONDS` in `platform/.env` sets the line interval (0 = off
 
 ## 7. Move to a real breadboard
 
-The real band adds what the simulation leaves out: the MAX30102 pulse/SpO2 sensor, the SIM800L (SMS, calls, uploads) with its 18650 battery and capacitor, the vibration motor and the OLED. Use the full sketch: [`firmware/nammanaadi_esp32/`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino) (ESP32, recommended) or [`firmware/nammanaadi/`](../firmware/nammanaadi/nammanaadi.ino) (Uno). The steps below are for the Uno sketch; pins and parts for both are in [`hardware/README.md`](../hardware/README.md).
+The real band adds what the simulation leaves out: the MAX30102 pulse/SpO2 sensor, the SIM800L (SMS, calls, uploads) with its 18650 battery and capacitor, the vibration motor and the OLED. Use the full sketch: [`firmware/swasya_esp32/`](../firmware/swasya_esp32/swasya_esp32.ino) (ESP32, recommended) or [`firmware/swasya/`](../firmware/swasya/swasya.ino) (Uno). The steps below are for the Uno sketch; pins and parts for both are in [`hardware/README.md`](../hardware/README.md).
 
 1. In the sketch set **`SIM_BENCH 0`**.
 2. Arduino IDE → **Tools → Manage Libraries** → install: `MPU6050_light`, `TinyGPSPlus`, `AltSoftSerial`, `OneWire`, `DallasTemperature`, `U8g2`, **`SparkFun MAX3010x Pulse and Proximity Sensor Library`**.
@@ -305,11 +304,11 @@ The real band adds what the simulation leaves out: the MAX30102 pulse/SpO2 senso
 
 ---
 
-## 8. Cloud: NammaNaadi platform or ThingSpeak
+## 8. Cloud: Swasya platform or ThingSpeak
 
 Two options. Both use the same firmware upload format; only `CLOUD_URL` and `TS_WRITE_KEY` change.
 
-| | **A. NammaNaadi platform (recommended)** | **B. ThingSpeak (fallback)** |
+| | **A. Swasya platform (recommended)** | **B. ThingSpeak (fallback)** |
 |---|---|---|
 | Accounts for son / daughter / carer | ✅ each family member logs in, roles + invite codes | ❌ one owner account |
 | AI engine | ✅ personal Isolation Forest + time-of-day baseline + CUSUM + NEWS2 + dementia analytics | MATLAB script below (z-score, EWMA) |
@@ -330,7 +329,7 @@ For option A, follow [`platform/README.md`](../platform/README.md) and skip the 
 **Apps → MATLAB Analysis → New**. Paste this. Then **Apps → TimeControl**: run it every 10 minutes.
 
 ```matlab
-% NammaNaadi cloud engine: personal baseline + drift + early-warning score
+% Swasya cloud engine: personal baseline + drift + early-warning score
 chID = 0000000;  readKey = 'YOUR_READ_KEY';  alertKey = 'YOUR_ALERTS_API_KEY';
 
 [d, t] = thingSpeakRead(chID, 'Fields', [1 2 3 4 7 8], 'NumDays', 14, 'ReadKey', readKey);
@@ -376,7 +375,7 @@ if stepsNow < 0.6*stepsBase, msg = msg + "Daily steps down " + round(100*(1-step
 fprintf('zHR %.1f zO2 %.1f zT %.1f EWMA %.2f NEWS2-lite %d\n', zHR, zO2, zT, S, news);
 if strlength(msg) > 0
   body = msg + "This is a sustained change from this person's own normal, not a diagnosis. Please review with a doctor.";
-  webwrite('https://api.thingspeak.com/alerts/send', struct('subject', 'NammaNaadi early warning', 'body', body), ...
+  webwrite('https://api.thingspeak.com/alerts/send', struct('subject', 'Swasya early warning', 'body', body), ...
            weboptions('HeaderFields', {'ThingSpeak-Alerts-API-Key', alertKey}, 'MediaType', 'application/json'));
 end
 ```
@@ -407,7 +406,7 @@ Send these from a guardian's phone to the SIM in the device. **Only guardian num
 
 ## 10. Judge demo script (3 minutes)
 
-1. **Hook (15 s):** "In Bengaluru, parents age alone while children work. A fall or a wrong turn at night can be fatal. NammaNaadi costs under ₹3,000 and needs no smartphone."
+1. **Hook (15 s):** "In Bengaluru, parents age alone while children work. A fall or a wrong turn at night can be fatal. Swasya costs under ₹3,000 and needs no smartphone."
 2. **Live vitals (20 s):** turn the knobs; OLED + ThingSpeak chart move.
 3. **Fall (40 s):** trigger a fall on the GY-87 → buzzer → don't cancel → SOS SMS with map → call.
 4. **Wandering (40 s):** move GPS outside 200 m → "left the safe zone" SMS → map link opens on a phone.

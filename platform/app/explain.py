@@ -23,7 +23,7 @@ _cache = {}
 _lock = threading.Lock()
 _client = None
 
-SYSTEM = """You write short messages to the family of an elderly person who wears a NammaNaadi health band.
+SYSTEM = """You write short messages to the family of an elderly person who wears a Swasya health band.
 You receive the alert signals the monitoring engine found (already decided; do not add new findings).
 Rules:
 - 2 or 3 short sentences, plain everyday words, kind and calm. No headings, no lists.
@@ -41,7 +41,7 @@ def template(signals, lang="en"):
     urgent = top["level"] == "sos"
     first = "Call them now. If there is no answer, call 112. " if urgent else ""
     tail = ("" if urgent else
-            " NammaNaadi compared this with their usual pattern. It is not a diagnosis. Check on them, "
+            " Swasya compared this with their usual pattern. It is not a diagnosis. Check on them, "
             "and talk to their doctor if it continues.")
     more = f" ({len(signals) - 1} more finding{'s' if len(signals) > 2 else ''} below.)" if len(signals) > 1 else ""
     return f"{first}{top['title']}.{more}{tail}"

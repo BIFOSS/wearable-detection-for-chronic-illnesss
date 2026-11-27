@@ -1,4 +1,4 @@
-"""NammaNaadi processing engine: the "AI system" of PS2. Formulas: docs/05-FORMULAS-AND-STATISTICS.md
+"""Swasya processing engine: the "AI system" of PS2. Formulas: docs/05-FORMULAS-AND-STATISTICS.md
 
 Per elder, on every upload and every few minutes:
   1. Data quality gate        -> "insufficient data" instead of false reassurance

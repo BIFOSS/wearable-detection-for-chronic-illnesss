@@ -1,4 +1,4 @@
-# NammaNaadi — Build4Karnataka Submission (PS 2)
+# Swasya — Build4Karnataka Submission (PS 2)
 
 **Problem (one sentence):** Elderly people with chronic illness in Karnataka show small changes in pulse, oxygen, activity and movement days before an emergency, and their families need a warning they can trust, with the reason, before it becomes a fall, a lost parent or a hospital admission.
 
@@ -92,7 +92,7 @@ One page each, in [`docs/diagrams/`](diagrams/) (Mermaid, renders on GitHub):
 - [User workflow](diagrams/user-workflow.md)
 
 ### Schematics
-Wiring tables and pin maps: [guide §5](00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step) (8-part simulation bench) and the ESP32 pin block at the top of [`nammanaadi_esp32.ino`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino). For the deck, export the schematic from BenchTwin (it exports a KiCad netlist, a parts list and a project report PDF) and the band drawing [watch-design.svg](../hardware/watch-design.svg).
+Wiring tables and pin maps: [guide §5](00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step) (8-part simulation bench) and the ESP32 pin block at the top of [`swasya_esp32.ino`](../firmware/swasya_esp32/swasya_esp32.ino). For the deck, export the schematic from BenchTwin (it exports a KiCad netlist, a parts list and a project report PDF) and the band drawing [watch-design.svg](../hardware/watch-design.svg).
 
 ---
 

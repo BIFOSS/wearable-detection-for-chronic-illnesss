@@ -1,4 +1,4 @@
-"""NammaNaadi server: accounts, device ingest, sharded storage, processing engine, web app."""
+"""Swasya server: accounts, device ingest, sharded storage, processing engine, web app."""
 import json
 import math
 import os
@@ -64,7 +64,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="NammaNaadi", version="1.1", lifespan=lifespan)
+app = FastAPI(title="Swasya", version="1.1", lifespan=lifespan)
 
 # ------------------------------------------------------------ device bridge (BenchTwin simulator -> this server)
 # Only the device-upload and health routes accept cross-site calls, only from listed origins, never with cookies.

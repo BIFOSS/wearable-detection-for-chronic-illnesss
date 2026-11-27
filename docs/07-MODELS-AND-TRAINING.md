@@ -1,4 +1,4 @@
-# NammaNaadi — Models, Training, Fine-tuning and Plugging In Any Model
+# Swasya — Models, Training, Fine-tuning and Plugging In Any Model
 
 Code: [`platform/app/models.py`](../platform/app/models.py) · [`features.py`](../platform/app/features.py) · [`explain.py`](../platform/app/explain.py) · [`train.py`](../platform/train.py). Formulas: [05-FORMULAS-AND-STATISTICS.md](05-FORMULAS-AND-STATISTICS.md).
 

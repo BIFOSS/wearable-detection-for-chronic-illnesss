@@ -1,4 +1,4 @@
-"""Demo data for NammaNaadi. ALL DATA IS SYNTHETIC.
+"""Demo data for Swasya. ALL DATA IS SYNTHETIC.
 
   python simulate.py seed            # demo account + 3 elders with 21 days of history
   python simulate.py live            # stream live readings for the demo elders to a running server
