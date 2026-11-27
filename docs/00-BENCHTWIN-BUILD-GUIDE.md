@@ -10,7 +10,7 @@ A phone-free wrist device. It:
 - keeps estimating location **with no GPS** using step-and-compass dead reckoning, the way a train tracks itself in a tunnel;
 - streams pulse, SpO2, temperature, steps and location to the **cloud**, where a personal-baseline engine finds the slow drift that comes before heart, lung and infection emergencies.
 
-Prototype: **ESP32 (recommended) or Arduino Uno on a breadboard**, designed and simulated in **[BenchTwin](https://benchtwin.com)**. Prototype parts: **about ₹2,500**.
+Prototype: **ESP32 (recommended) or Arduino Uno on a breadboard**, simulated in **[BenchTwin](https://benchtwin.com)** with 8 parts. Real prototype parts: **about ₹2,500**.
 
 Project overview and folder map: [../README.md](../README.md). This guide covers the idea, MVP flow, budget, and how to build and test the band in BenchTwin.
 
@@ -119,19 +119,19 @@ Prices are approximate Indian hobby-market prices (₹, Nov 2026). Verify before
 
 | # | Part | Job | ₹ | In BenchTwin? |
 |---|---|---|---|---|
-| 1 | Arduino Uno R3 (CH340 clone) | Brain | 450 | ✅ simulated |
-| 2 | **GY-87 10-DOF** (MPU-6050 + HMC5883L + BMP180) | Fall, steps, compass heading | 450 | ✅ simulated |
-| 3 | **NEO-6M GPS** (GY-GPS6MV2) + antenna | Location | 350 | ✅ simulated |
-| 4 | **SIM800L** GSM + antenna | SMS, calls, GPRS upload | 300 | ✅ simulated |
-| 5 | **MAX30102** | Pulse + SpO2 | 200 | ❌ not in catalog: two knobs stand in |
-| 6 | DS18B20 module (3-pin, with pull-up) | Skin temperature | 80 | ✅ simulated |
-| 7 | 0.96" SSD1306 OLED I2C | Big-text display | 200 | ✅ simulated |
-| 8 | Active buzzer 5 V + coin vibration motor | Alarm for low-hearing users | 60 | ✅ simulated |
-| 9 | BC547/2N2222 + 1N4148 + 1 k, 10 k, 20 k resistors | Motor driver, level divider | 20 | ✅ |
+| 1 | Arduino Uno R3 (CH340 clone) or ESP32 DevKit V1 | Brain | 450 | ✅ ESP32 DevKit |
+| 2 | **GY-87 10-DOF** (MPU-6050 + HMC5883L + BMP180) | Fall, steps, compass heading | 450 | ✅ |
+| 3 | **NEO-6M GPS** (GY-GPS6MV2) + antenna | Location | 350 | ✅ |
+| 4 | **SIM800L** GSM + antenna | SMS, calls, GPRS upload | 300 | — real band only |
+| 5 | **MAX30102** | Pulse + SpO2 | 200 | Two knobs stand in |
+| 6 | DS18B20 module (3-pin, with pull-up) | Skin temperature | 80 | ✅ |
+| 7 | 0.96" SSD1306 OLED I2C | Big-text display | 200 | — real band only |
+| 8 | Active buzzer 5 V + coin vibration motor | Alarm for low-hearing users | 60 | ✅ buzzer only |
+| 9 | BC547/2N2222 + 1N4148 + 1 k, 10 k, 20 k resistors | Motor driver, level divider | 20 | — real band only |
 | 10 | Push button | SOS / "I am OK" | 5 | ✅ |
-| 11 | 18650 cell + holder + TP4056 (with protection) | Power for SIM800L, charging | 220 | ✅ |
-| 12 | 1000 µF electrolytic capacitor | SIM800L 2 A bursts | 10 | ✅ |
-| 13 | 830-point breadboard + jumpers | Build | 150 | ✅ |
+| 11 | 18650 cell + holder + TP4056 (with protection) | Power for SIM800L, charging | 220 | — real band only |
+| 12 | 1000 µF electrolytic capacitor | SIM800L 2 A bursts | 10 | — real band only |
+| 13 | 830-point breadboard + jumpers | Build | 150 | Optional |
 | 14 | 2 × 10 k potentiometers | **BenchTwin only:** fake pulse and SpO2 | 0 | ✅ |
 | | **Total (real prototype)** | | **≈ ₹2,500** | |
 
@@ -149,133 +149,101 @@ Prices are approximate Indian hobby-market prices (₹, Nov 2026). Verify before
 
 ## 5. Build it in BenchTwin, step by step
 
+The simulation uses **8 parts**: only what the PS 2 demo shows (fall, SOS, wandering, vitals, data to the app).
+Parts that matter only on real hardware stay out of the simulation:
+- the SIM800L, 18650 battery and 1000 µF capacitor;
+- the resistor divider;
+- the transistor, diode and vibration motor;
+- the OLED.
+
+The real band uses the full sketch ([section 7](#7-move-to-a-real-breadboard)).
+
 ### Step 0. Open the bench
 1. Go to **https://benchtwin.com** → **Start building** → **Experienced**.
 2. Start a new project and name it `NammaNaadi`. Log in if you want it saved to your account.
 
-### Step 1. Add the parts
-Use the **Parts** search box (left). Search the text in the middle column and click the exact card.
+### Step 1. Add the 8 parts
+Use the **Parts** search box. Search the text in the first column and click the matching card.
 
-| Search | Pick this card | Qty |
+| # | Search | Part | Job in the demo |
+|---|---|---|---|
+| 1 | `ESP32` | **ESP32 DevKit V1** (30-pin) | The band's brain |
+| 2 | `GY-87` | **GY-87 10DOF IMU module** | Fall detection, steps, compass for dead reckoning |
+| 3 | `NEO-6M` | **NEO-6M GPS module** | Location, safe zone (Alzheimer's wandering) |
+| 4 | `potentiometer` | **10 kΩ potentiometer** "pulse" | Stands in for the MAX30102 pulse reading |
+| 5 | `potentiometer` | **10 kΩ potentiometer** "SpO2" | Stands in for the MAX30102 oxygen reading |
+| 6 | `DS18B20` | **DS18B20 module** (3-pin, pull-up on board) | Skin temperature |
+| 7 | `push button` | any momentary **push button** | SOS (hold 2 s) / "I am OK" |
+| 8 | `buzzer` | **Active buzzer module** | Fall countdown, SOS and wandering alarm |
+
+A breadboard is optional. It only makes the shared 3V3 and GND lines tidier.
+
+### Step 2. Wire it (17 wires)
+Click a pin, then another pin. ⚠️ The ESP32 is a **3.3 V** board: never put 5 V on a GPIO or ADC pin.
+
+| Part pin | ESP32 pin | Note |
 |---|---|---|
-| `Arduino Uno` | **Arduino Uno R3** | 1 |
-| `breadboard` | any **830-point breadboard** | 1 |
-| `GY-87` | **GY-87 10DOF IMU module** | 1 |
-| `NEO-6M` | **NEO-6M GPS module (GY-GPS6MV2)** | 1 |
-| `SIM800L` | **SIM800L GSM GPRS module** | 1 |
-| `DS18B20` | **DS18B20 temperature sensor module (3-pin breakout)** | 1 |
-| `SSD1306` | **0.96 inch SSD1306 OLED I2C module** | 1 |
-| `buzzer` | **Active buzzer module 5 V** | 1 |
-| `vibration` | **Vibration motor coin 10x2.7 mm 3 V** | 1 |
-| `2N2222` or `BC547` | NPN transistor | 1 |
-| `1N4148` | diode | 1 |
-| `push button` | any momentary push button | 1 |
-| `potentiometer` | **10 kΩ potentiometer** | 2 |
-| `resistor` | 1 kΩ ×1, 10 kΩ ×1, 20 kΩ ×1 | 3 |
-| `18650` | **18650 Li-ion cell 3.7 V 2000 mAh** + an 18650 holder | 1 |
-| `capacitor` | **1000 µF electrolytic** | 1 |
+| GY-87 **VCC_IN** / **GND** | **3V3** / **GND** | |
+| GY-87 **SDA** / **SCL** | **GPIO21** / **GPIO22** | I2C |
+| NEO-6M **VCC** / **GND** | **3V3** / **GND** | |
+| NEO-6M **TX** | **GPIO16** (RX2) | NEO-6M RX stays empty |
+| Pot "pulse": ends / wiper | **3V3** and **GND** / **GPIO34** | Input-only ADC pin |
+| Pot "SpO2": ends / wiper | **3V3** and **GND** / **GPIO35** | Input-only ADC pin |
+| DS18B20 **VCC** / **GND** / **DQ** | **3V3** / **GND** / **GPIO15** | |
+| Push button | one leg **GPIO4**, other leg **GND** | Internal pull-up in code |
+| Buzzer **+ / S** / **−** | **GPIO25** / **GND** | |
 
-### Step 2. Wire it
-Click a pin, then another pin. Do the **ground and power rails first**.
-
-**Power rails**
-
-| From | To | Note |
-|---|---|---|
-| Uno **5V** | breadboard **+ rail (5 V)** | |
-| Uno **GND** | breadboard **− rail** | **All grounds meet here**, including the 18650 |
-| 18650 **+** | SIM800L **VCC** | SIM800L needs 3.4–4.4 V. **Never 5 V** |
-| 18650 **−** | **− rail** | Common ground with the Uno |
-| 1000 µF **+** / **−** | SIM800L **VCC** / **GND** | Absorbs 2 A transmit bursts |
-
-**I2C bus (shared by 2 devices)**
-
-| Device pin | Uno pin |
-|---|---|
-| GY-87 **VCC_IN** / OLED **VCC** | 5V rail |
-| GY-87 **GND** / OLED **GND** | GND rail |
-| GY-87 **SDA** / OLED **SDA** | **A4** |
-| GY-87 **SCL** / OLED **SCL** | **A5** |
-
-**Serial devices**
-
-| Device pin | Uno pin | Note |
-|---|---|---|
-| NEO-6M **VCC** / **GND** | 5V / GND | |
-| NEO-6M **TX** | **D8** | AltSoftSerial RX (fixed pin) |
-| NEO-6M **RX** | leave empty | Not needed |
-| SIM800L **TXD** | **D6** | Uno receives |
-| Uno **D7** → **10 kΩ** → SIM800L **RXD** → **20 kΩ** → GND | divider | Turns 5 V into ~3.3 V for the SIM800L |
-| SIM800L **GND** | GND rail | |
-
-**Inputs and outputs**
-
-| Part | Wiring |
-|---|---|
-| DS18B20 module | VCC → 5V, GND → GND, **DQ/S → D3** |
-| Push button | one leg → **D2**, other leg → GND (code uses the internal pull-up) |
-| Active buzzer | **S/+ → D4**, − → GND |
-| Vibration motor | motor + → 5V rail; motor − → NPN **collector**; NPN **emitter** → GND; **D5 → 1 kΩ → NPN base**; 1N4148 across the motor (stripe/cathode to +) |
-| Pot 1 "pulse" | ends → 5V and GND, **wiper → A0** |
-| Pot 2 "SpO2" | ends → 5V and GND, **wiper → A1** |
-
-Open **Circuit checks** (right panel). Fix anything it reports before coding.
+Open **Circuit checks** (right panel) and fix anything it reports.
 
 ### Step 3. Code
-1. Click **3 Code**.
-2. Delete the generated code. Paste everything from [`firmware/nammanaadi/nammanaadi.ino`](../firmware/nammanaadi/nammanaadi.ino).
-3. Edit the settings block at the top:
+1. Click **Code**. Delete the generated code and paste everything from [`firmware/nammanaadi_sim/nammanaadi_sim.ino`](../firmware/nammanaadi_sim/nammanaadi_sim.ino). It has no settings to edit.
+2. Click **Check**. Expected: `Compiles.`
+3. Click **Upload & simulate**. The Serial monitor shows:
 
-   | Setting | Set to |
-   |---|---|
-   | `SIM_BENCH` | `1` in BenchTwin (knobs = pulse and SpO2) |
-   | `UPLOAD_MIN` | `1` for a demo (cloud upload every minute), `15` for normal use |
-   | `DEVICE_NAME` | how family addresses the elder, e.g. `"Appa"`, `"Amma"`, `"Ajji"` |
-   | `PAIR_PIN` | your own 4-digit PIN |
-   | `APN` | `airtelgprs.com` (Airtel) · `bsnlnet` (BSNL) · `www` (Vi) |
-   | `CLOUD_URL` | `http://<your-server>/api/update` (NammaNaadi platform) or keep the ThingSpeak URL |
-   | `TS_WRITE_KEY` | device key from the NammaNaadi app, or the ThingSpeak Write API key (section 8) |
-   | `DEFAULT_RADIUS_M` | safe zone in metres (200 for a house, 500 for a campus) |
+```text
+NammaNaadi sim boot Y9P75S IMU 1 MAG 1 TEMP 1
+NN2,Y9P75S,1,78,97,33.40,0,12.971600,77.594600,0,0;
+```
 
-4. Click **Check**. Expected: `Compiles.` with a note that `MAX30105.h` / `heartRate.h` are unknown. That note is expected: they are only used when `SIM_BENCH` is `0`.
-5. Click **Upload & simulate**.
-
-### Step 4. Layout (optional, for judges)
-Arrange like a watch: OLED and button on top; GY-87 and DS18B20 on the "wrist side"; GPS and SIM800L antennas at the edge. BenchTwin can export a parts list and a project report (PDF): attach both to the submission.
+`IMU 1 MAG 1 TEMP 1` means the GY-87, its compass and the DS18B20 answered. `0` means check that part's wiring. Then one `NN2` reading every 10 s: `NN2,<boot>,<seq>,pulse,spo2,skinTemp,steps,lat,lon,homeDist,status;`.
 
 ---
 
 ## 6. Test it in BenchTwin
 
-Open the **Serial monitor at 9600 baud**. Every second it prints:
+Status codes in the last field of each `NN2` line:
+- `1` outside the safe zone;
+- `2` fall with no response;
+- `3` SOS button;
+- `4` low SpO2;
+- `5` abnormal resting pulse;
+- `6` high skin temperature.
 
-```text
-HR 78 SpO2 97 T 33.4 steps 12 hdg 41 pos G 12.971600,77.594600 home 0m
-```
+Add 10 when the position comes from dead reckoning. The NammaNaadi app turns these into family alerts.
 
-| # | Test | How in BenchTwin | Expected |
+| # | Test | How in BenchTwin | Expected on Serial |
 |---|---|---|---|
-| 1 | Boot | Start simulation | `IMU 1 MAG 1 TEMP 1 guardian1 (none: SMS PAIR <pin>)`, OLED shows vitals |
-| 2 | Pair guardian | Send SMS `PAIR 4321` to the SIM800L from the part's panel (select the SIM800L, look for its test-SMS control) | Guardian 1 saved, "paired" SMS |
-| 3 | Vitals | Turn knob A0 / A1 | HR 40–160, SpO2 80–100 on OLED and serial |
-| 4 | Low oxygen | Put the A1 knob below 90 % for 2 min | `[SMS] ... LOW OXYGEN for 2 min.` |
-| 5 | GPS fix | Select the NEO-6M; set a position (e.g. 12.9716, 77.5946, Bengaluru) if the panel allows | `pos G`, first fix becomes **home** |
-| 6 | Wandering | Move the GPS position > 200 m away | `left the safe zone - may be wandering.` + map link, then live location every 2 min |
-| 7 | GPS lost | Remove the GPS fix / disconnect GPS TX, then shake/move the GY-87 like steps | `pos P`, location keeps moving, SMS says "Estimated (no GPS) ±N m" |
-| 8 | Fall | Select the GY-87: drop acceleration to ~0 g, then spike > 3 g, then leave it lying flat | `[FALL] detected, 30 s to cancel`, buzzer + vibration |
-| 9 | Cancel | Press the button during the 30 s | `[FALL] cancelled` |
-| 10 | Fall SOS | Repeat 8, don't press | SMS to guardians + `[CALL]` guardian 1 then 2 |
-| 11 | SOS button | Hold the button 2 s | `SOS BUTTON PRESSED` SMS + calls |
-| 12 | Commands | SMS `WHERE`, `STATUS`, `ZONE 300`, `TRACK ON`, `OK` | Replies as in section 9 |
+| 1 | Boot | Upload & simulate | `IMU 1 MAG 1 TEMP 1` |
+| 2 | Vitals | Turn the two knobs | Pulse 40–160 and SpO2 80–100 in the next `NN2` line |
+| 3 | GPS fix | Select the NEO-6M; set a position (e.g. 12.9716, 77.5946, Bengaluru) | `[HOME] set to 12.971600,77.594600` (the first fix is home) |
+| 4 | Wandering | Move the GPS position more than 200 m away | `[ALERT] Left the safe zone - may be wandering.`, buzzer, status `1` |
+| 5 | Back home | Move the GPS position back | `[ZONE] back inside the safe zone` |
+| 6 | GPS lost | Remove the GPS fix, then move the GY-87 like walking | Status `11` (position from steps + compass) |
+| 7 | Fall | Select the GY-87: acceleration near 0 g, then a spike over 3 g, then lying flat | `[FALL] detected: press the button within 30 s if OK`, beeping |
+| 8 | Cancel | Press the button within 30 s | `[FALL] cancelled: wearer is OK` |
+| 9 | Fall SOS | Repeat 7 and don't press | `[ALERT] FALL - no response. Family alerted.`, status `2` |
+| 10 | SOS button | Hold the button for 2 s | `[ALERT] SOS BUTTON PRESSED - needs help.`, status `3` |
+| 11 | Low oxygen | SpO2 knob below 90 % for 2 min | `[ALERT] LOW OXYGEN for 2 min.`, status `4` |
+| 12 | Commands | Type `STATUS`, `ZONE 300` or `HOME` in the Serial monitor | Status line; new radius; home moved here |
 
 If a simulated part cannot be driven the way a test needs (BenchTwin is in beta), note it and show that step on the real breadboard.
 
 ### 6.1 Send BenchTwin data to the NammaNaadi app
 
-BenchTwin's simulated SIM800L has no internet: real web requests are only in BenchTwin Pro. So the firmware also prints one reading every 10 s to the Serial monitor:
+BenchTwin has no internet for the simulated board (real web requests are only in BenchTwin Pro). So the sketch prints one reading every 10 s to the Serial monitor:
 
 ```text
-NNDATA,<seq>,<pulse>,<spo2>,<skinTemp>,<steps>,<lat>,<lon>,<homeDist>,<status>;
+NN2,<boot>,<seq>,<pulse>,<spo2>,<skinTemp>,<steps>,<lat>,<lon>,<homeDist>,<status>;
 ```
 
 A **bridge** that runs in the BenchTwin tab reads those lines and saves them in the app as one elder's readings. Events such as a fall or SOS go out at once.
@@ -293,16 +261,18 @@ A **bridge** that runs in the BenchTwin tab reads those lines and saves them in 
 | Connected. Each reading goes to … | Direct upload works (server on a public HTTPS address, or your browser allowed local network access) |
 | This browser blocks benchtwin.com from reaching your server directly | Normal for a server on `localhost`. Use **Connect through a window** |
 | Connected through the relay window | Working through the relay window |
-| Waiting for NNDATA lines | The simulation is not running, or the sketch is an old version without `bridgeLine()` |
+| Waiting for NNDATA lines | The simulation is not running, or the sketch does not print `NN2` lines |
 | The server did not accept the device key | The key changed: copy a fresh bookmark from Family & device |
 
-**No duplicates, no loss:** each line carries the band's boot id and a sequence number (`NN2,<boot>,<seq>,…`). The bridge sends batches to `/api/ingest`, removes a reading only after the server confirms it, and survives a page reload; the server stores each (boot, seq) once. The app's **Device link** panel shows readings, missing lines and duplicates ignored. The ESP32 build is recommended: same lines, plus Wi-Fi uploads on a real board.
+**No duplicates, no loss:** each line carries the band's boot id and a sequence number (`NN2,<boot>,<seq>,…`). The bridge sends batches to `/api/ingest`, removes a reading only after the server confirms it, and survives a page reload; the server stores each (boot, seq) once. The app's **Device link** panel shows readings, missing lines and duplicates ignored.
 
-Settings: `HW_BRIDGE_SECONDS` in `platform/.env` sets the line interval (0 = off); `NN_BRIDGE_ORIGINS` lists the sites allowed to send readings from a browser. The same `NNDATA` line also comes out of a real Uno's USB cable.
+Settings: `HW_BRIDGE_SECONDS` in `platform/.env` sets the line interval (0 = off); `NN_BRIDGE_ORIGINS` lists the sites allowed to send readings from a browser. The full sketches print the same `NN2` line over a real board's USB cable.
 
 ---
 
 ## 7. Move to a real breadboard
+
+The real band adds what the simulation leaves out: the MAX30102 pulse/SpO2 sensor, the SIM800L (SMS, calls, uploads) with its 18650 battery and capacitor, the vibration motor and the OLED. Use the full sketch: [`firmware/nammanaadi_esp32/`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino) (ESP32, recommended) or [`firmware/nammanaadi/`](../firmware/nammanaadi/nammanaadi.ino) (Uno). The steps below are for the Uno sketch; pins and parts for both are in [`hardware/README.md`](../hardware/README.md).
 
 1. In the sketch set **`SIM_BENCH 0`**.
 2. Arduino IDE → **Tools → Manage Libraries** → install: `MPU6050_light`, `TinyGPSPlus`, `AltSoftSerial`, `OneWire`, `DallasTemperature`, `U8g2`, **`SparkFun MAX3010x Pulse and Proximity Sensor Library`**.

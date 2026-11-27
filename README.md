@@ -104,7 +104,8 @@ Tests:
 │   └── diagrams/                     architecture, data flow, user workflow
 ├── hardware/                  parts, wiring, schematic exports, band drawing
 ├── firmware/
-│   ├── nammanaadi_esp32/      ESP32 sketch (recommended)
+│   ├── nammanaadi_sim/        BenchTwin simulation sketch (8 parts)
+│   ├── nammanaadi_esp32/      ESP32 sketch for the real band (recommended)
 │   └── nammanaadi/            Arduino Uno sketch
 ├── platform/                  server, AI engine, family app, tests, Dockerfile
 │   ├── app/                   FastAPI app, engine, ingest, models, static web app

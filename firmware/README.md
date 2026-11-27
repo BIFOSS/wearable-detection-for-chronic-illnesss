@@ -1,9 +1,10 @@
 # Firmware
 
-| Folder | Board | Status |
+| Folder | Board | Use |
 |---|---|---|
-| [`nammanaadi_esp32/`](nammanaadi_esp32/nammanaadi_esp32.ino) | ESP32 DevKit V1 (**recommended**) | Compiles and runs in BenchTwin |
-| [`nammanaadi/`](nammanaadi/nammanaadi.ino) | Arduino Uno R3 | Compiles and runs in BenchTwin |
+| [`nammanaadi_sim/`](nammanaadi_sim/nammanaadi_sim.ino) | ESP32 DevKit V1 | **BenchTwin simulation**: 8 parts, fall, SOS, wandering, vitals, `NN2` data lines. No SMS, Wi-Fi or OLED code |
+| [`nammanaadi_esp32/`](nammanaadi_esp32/nammanaadi_esp32.ino) | ESP32 DevKit V1 (**recommended**) | Real band: adds MAX30102, SIM800L SMS and calls, Wi-Fi batch upload, OLED |
+| [`nammanaadi/`](nammanaadi/nammanaadi.ino) | Arduino Uno R3 | Real band on a Uno (same features, SIM800L upload) |
 
 The Arduino IDE needs each sketch inside a folder with the same name, so keep these folder names.
 

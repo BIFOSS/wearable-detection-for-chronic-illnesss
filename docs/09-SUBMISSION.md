@@ -74,9 +74,9 @@ Results on synthetic personas (`python train.py evaluate`): stable elder 0 alert
 | Real, working live | Mocked or simulated |
 |---|---|
 | Server, AI engine, database, alerts, family app, accounts, languages | Elder histories are **synthetic** personas (labelled DEMO in the app) |
-| Firmware for ESP32 and Uno running in BenchTwin; NN2 readings reach the app | BenchTwin has no pulse-oximeter part: two knobs stand in for pulse and SpO2 |
+| 8-part ESP32 simulation sketch running in BenchTwin; NN2 readings reach the app | BenchTwin has no pulse-oximeter part: two knobs stand in for pulse and SpO2 |
 | Bridge with duplicate-free, confirmed delivery | BenchTwin's free tier has no internet, so the bridge carries readings instead of Wi-Fi/SIM |
-| Fall, SOS, wandering logic in firmware | SMS/calls: SIM800L is simulated in BenchTwin; real SMS needs the breadboard + SIM |
+| Fall, SOS, wandering logic in firmware | SMS/calls are not in the simulation (the server alerts the family); the real band's sketch sends them through the SIM800L |
 | Isolation Forest, CUSUM, NEWS2 on real computations | Gemini / Claude are off by default (no API key in the demo); with `GEMINI_API_KEY` the review runs live. Tests use a mocked Gemini; the demo dataset for tuning is synthetic |
 
 No real patient data is used anywhere.
@@ -92,7 +92,7 @@ One page each, in [`docs/diagrams/`](diagrams/) (Mermaid, renders on GitHub):
 - [User workflow](diagrams/user-workflow.md)
 
 ### Schematics
-Wiring tables and pin maps: [README §5](00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step) (Uno) and the ESP32 pin block at the top of [`nammanaadi_esp32.ino`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino). For the deck, export the schematic from BenchTwin (it exports a KiCad netlist, a parts list and a project report PDF) and the band drawing [watch-design.svg](../hardware/watch-design.svg).
+Wiring tables and pin maps: [guide §5](00-BENCHTWIN-BUILD-GUIDE.md#5-build-it-in-benchtwin-step-by-step) (8-part simulation bench) and the ESP32 pin block at the top of [`nammanaadi_esp32.ino`](../firmware/nammanaadi_esp32/nammanaadi_esp32.ino). For the deck, export the schematic from BenchTwin (it exports a KiCad netlist, a parts list and a project report PDF) and the band drawing [watch-design.svg](../hardware/watch-design.svg).
 
 ---
 
