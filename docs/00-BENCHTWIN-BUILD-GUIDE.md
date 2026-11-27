@@ -236,11 +236,18 @@ Add 10 when the position comes from dead reckoning. The NammaNaadi app turns the
 | 3 | Wandering | GPS **Lat** + 0.003 (≈ 330 m) | `[ALERT] Left the safe zone - may be wandering.`, buzzer, status `1`, distance `331` | ✅ |
 | 4 | Back home | GPS **Lat** back to home | `[ZONE] back inside the safe zone`, status `0` | ✅ |
 | 5 | Fall | GY-87 **Gravity felt** 0 g, then 3 g, then 1 g with **Tilt** 90° | `[FALL] detected: press the button within 30 s if OK`, beeping | ✅ |
-| 6 | Cancel | Press the button within 30 s | `[FALL] cancelled: wearer is OK` | not yet run |
-| 7 | Fall SOS | Repeat 5 and wait 30 s | `[ALERT] FALL - no response. Family alerted.`, status `2` | not yet run |
-| 8 | SOS button | Hold the button for 2 s | `[ALERT] SOS BUTTON PRESSED - needs help.`, status `3` | not yet run |
-| 9 | Low oxygen | SpO2 slider below 50 % (SpO2 < 90) for 2 min | `[ALERT] LOW OXYGEN for 2 min.`, status `4` | not yet run |
-| 10 | Commands | Type `STATUS`, `ZONE 300` or `HOME` in the Serial input | Status line; new radius; home moved here | not yet run |
+| 6 | Cancel | During the countdown, click the button on the bench (a normal click, not a tap) | `[FALL] cancelled: wearer is OK` | ✅ |
+| 7 | Fall SOS | Repeat 5 and wait 30 s | `[ALERT] FALL - no response. Family alerted.`, status `2` | ✅ |
+| 8 | SOS button | Press and hold the button on the bench for 2 s | `[ALERT] SOS BUTTON PRESSED - needs help.`, status `3` | ✅ |
+| 9 | Low oxygen | SpO2 slider below 50 % (SpO2 < 90) for 2 min | `[ALERT] LOW OXYGEN for 2 min.`, status `4` | ✅ |
+| 10 | Commands | Type `STATUS`, `ZONE 300` or `HOME` in the Serial input | Status line; radius 300; `[HOME] set here` | ✅ |
+
+All 10 tests were run in BenchTwin on 27 Nov 2026 with the imported project file.
+
+Tips:
+- **Speed:** the speed box under the bench (`1×`) goes up to `10×`, so the 2-minute and 30-second waits pass in seconds. Use `1×` for the button tests, so a click lasts long enough.
+- **GPS:** change **Lat** and **Lng** one at a time and wait a second after each. The new position appears in the next `NN2` line.
+- **Button:** the sketch ignores presses shorter than 50 ms (debounce), so a very quick tap shows only as a blip on the **Pins** tab (`D4`).
 
 If a simulated part cannot be driven the way a test needs (BenchTwin is in beta), note it and show that step on the real breadboard.
 
