@@ -33,3 +33,5 @@ Thumbs.db
 
 # local archives (platform.zip holds a 110 MB copy incl. .venv; over GitHub limit)
 *.zip
+docs/manual/*.html
+docs/manual/__pycache__/

@@ -2,7 +2,7 @@
 
   python simulate.py seed            # demo account + 3 elders with 21 days of history
   python simulate.py live            # stream live readings for the demo elders to a running server
-  python simulate.py event fall --elder Ramesh   # send one device event (fall | sos | wander | lowspo2)
+  python simulate.py event fall --elder Ramesh   # send one device event (fall | sos | wander | lowspo2 | pulse | fever)
 
 Personas (Bengaluru):
   Ramesh  72  hypertension            Jayanagar     stays normal
@@ -177,17 +177,19 @@ def event(server, kind, name):
     e = db.one("SELECT * FROM elders WHERE simulated = 1 AND name = ?", (name,))
     if not e:
         sys.exit(f"No demo elder called {name}")
-    code = {"wander": 1, "fall": 2, "sos": 3, "lowspo2": 4}[kind]
+    code = {"wander": 1, "fall": 2, "sos": 3, "lowspo2": 4, "pulse": 5, "fever": 6}[kind]
     far = e["radius_m"] * 1.6 if kind == "wander" else 20
     lat, lon = offset(e["home_lat"], e["home_lon"], far, far / 3)
-    print(_send(server, e["device_key"], {1: 108 if kind != "lowspo2" else 96, 2: 95 if kind != "lowspo2" else 86, 3: 33.8,
-                                          4: 0, 5: lat, 6: lon, 8: code}))
+    hr = {"lowspo2": 96, "pulse": 132}.get(kind, 108)
+    spo2 = 86 if kind == "lowspo2" else 95
+    temp = 37.9 if kind == "fever" else 33.8            # skin reads 2 to 4 C below core
+    print(_send(server, e["device_key"], {1: hr, 2: spo2, 3: temp, 4: 0, 5: lat, 6: lon, 8: code}))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["seed", "live", "event"])
-    ap.add_argument("kind", nargs="?", choices=["fall", "sos", "wander", "lowspo2"])
+    ap.add_argument("kind", nargs="?", choices=["fall", "sos", "wander", "lowspo2", "pulse", "fever"])
     ap.add_argument("--elder", default="Ramesh")
     ap.add_argument("--server", default="http://127.0.0.1:8000")
     ap.add_argument("--period", type=int, default=10)

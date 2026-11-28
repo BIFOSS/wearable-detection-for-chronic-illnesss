@@ -39,6 +39,8 @@ It is an early warning, not a diagnosis.
 
 **Live demo script (make a fall in BenchTwin, see the alert and the AI summary in Swasya): [docs/11-LIVE-DEMO-BENCHTWIN.md](docs/11-LIVE-DEMO-BENCHTWIN.md)**
 
+**User manual (PDF) for first-time users, the prototype and the next band:** [English](docs/manual/Swasya_Manual_EN.pdf), [ಕನ್ನಡ](docs/manual/Swasya_Manual_KN.pdf), [हिन्दी](docs/manual/Swasya_Manual_HI.pdf). Rebuild with `python docs/manual/build_manual.py`.
+
 5-minute demo script, judging criteria map and what is simulated: **[docs/09-SUBMISSION.md](docs/09-SUBMISSION.md)**.
 
 ## Diagrams
