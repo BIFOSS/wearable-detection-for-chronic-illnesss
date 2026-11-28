@@ -237,7 +237,7 @@ def assess(elder, now=None, use_model=True):
     out["sleep"] = sleep = sleep_nights(d, now, interval)
     if sleep["last_h"] is not None and sleep["usual_h"] is not None and sleep["nights_known"] >= 5:
         short_by = sleep["usual_h"] - sleep["last_h"]
-        if short_by >= max(1.5, 2 * sleep["spread_h"]) / zlim:
+        if short_by >= max(1.5, 2 * sleep["spread_h"]) * zlim:     # same direction as the other watch-level rules
             sig("sleep_short", "yellow", f"Slept about {sleep['last_h']:.1f} h last night",
                 f"Usual {sleep['usual_h']:.1f} h. Short or broken sleep can come with pain, breathlessness, infection or confusion.")
 

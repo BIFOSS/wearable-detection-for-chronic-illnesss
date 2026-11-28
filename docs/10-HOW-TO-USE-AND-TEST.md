@@ -16,6 +16,8 @@ This guide covers everything in one place:
 
 ---
 
+Every formula and threshold in one place, with the APIs and the BenchTwin controls: [13-HOW-SWASYA-WORKS.md](13-HOW-SWASYA-WORKS.md).
+
 ## 1. Run it (5 minutes)
 
 Windows PowerShell, from the repository folder. You need Python 3.11 or newer.
