@@ -179,3 +179,11 @@ h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 .sum-events .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); }
 .sum-events .lv-sos .tag, .sum-events .lv-red .tag { background: #c62828; color: #fff; }
 .sum-events .lv-yellow .tag { background: #f9a825; color: #000; }
+
+.toast { cursor: default; max-width: min(560px, calc(100vw - 24px)); }
+.toast-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.toast-acts button { border: 1px solid rgba(255,255,255,.7); background: transparent; color: #fff; padding: 8px 12px; font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; }
+.toast-acts button[data-a="open"] { background: #fff; color: var(--alert); }
+.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.switch-row:first-of-type { border-top: 0; }
+.switch-row input { width: 22px; height: 22px; accent-color: var(--brand); }

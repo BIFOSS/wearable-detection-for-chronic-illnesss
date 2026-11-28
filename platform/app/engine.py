@@ -351,7 +351,7 @@ def _store(elder, result):
                 continue
             cur = con.execute("INSERT INTO alerts(elder_id, ts, level, kind, title, detail) VALUES (?,?,?,?,?,?)",
                               (eid, result["ts"], s["level"], s["key"], s["title"], s["detail"]))
-            new.append({**s, "id": cur.lastrowid})
+            new.append({**s, "id": cur.lastrowid, "ts": int(result["ts"])})
     for a in new:
         notify.alert_created(elder, a)
 

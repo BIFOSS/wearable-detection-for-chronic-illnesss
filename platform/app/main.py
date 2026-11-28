@@ -452,7 +452,10 @@ def ack(eid: int, aid: int, user=Depends(auth.current_user)):
     auth.require_role(user, eid, "guardian")
     _alert(eid, aid)
     with db.tx(db.shard_of(eid)) as con:
-        con.execute("UPDATE alerts SET acked_by = ?, acked_at = ? WHERE id = ? AND acked_at IS NULL", (user["id"], db.now(), aid))
+        changed = con.execute("UPDATE alerts SET acked_by = ?, acked_at = ? WHERE id = ? AND acked_at IS NULL",
+                              (user["id"], db.now(), aid)).rowcount
+    if changed:
+        _alert_update(eid, aid, user, cancelled=False)
     return {"ok": True}
 
 
@@ -469,6 +472,98 @@ def feedback(eid: int, aid: int, body: Feedback, user=Depends(auth.current_user)
     sens = engine.record_feedback(eid, body.useful)
     schedule(eid)
     return {"ok": True, "sensitivity": round(sens, 2)}
+
+
+def _alert_update(eid, aid, user, cancelled):
+    """Tell the rest of the family that an alert was handled: replaces the phone notification (same tag)
+    and lets the other phones stop their alarm."""
+    a = _alert(eid, aid)
+    if a["level"] not in ("sos", "red"):
+        return
+    elder = db.one("SELECT name FROM elders WHERE id = ?", (eid,))
+    from . import push
+    try:
+        push.to_elder_family(eid, {
+            "title": ("Cancelled: " if cancelled else "Handled: ") + elder["name"],
+            "body": f"{a['title']}: " + (f"raised by mistake, cancelled by {user['name']}." if cancelled
+                                        else f"{user['name']} has seen it and is handling it."),
+            "level": "info", "tag": f"nn-{aid}", "url": f"/#/e/{eid}/alerts", "alert_id": aid, "elder_id": eid,
+            "handled": True}, urgent=False)
+    except Exception as exc:
+        print(f"[push] {exc!r}")
+
+
+@app.post("/api/elders/{eid}/alerts/{aid}/cancel")
+def cancel_alert(eid: int, aid: int, user=Depends(auth.current_user)):
+    """'Raised by mistake' (an SOS pressed by accident, a fall that was not a fall). The alert stays in the
+    history, marked as a mistake, and every family phone stops its alarm. It does not change the person's
+    sensitivity: a pressed button is not a wrong reading."""
+    auth.require_role(user, eid, "guardian")
+    a = _alert(eid, aid)
+    with db.tx(db.shard_of(eid)) as con:
+        con.execute("UPDATE alerts SET acked_by = COALESCE(acked_by, ?), acked_at = COALESCE(acked_at, ?), "
+                    "feedback = 'mistake', feedback_by = ? WHERE id = ?", (user["id"], db.now(), user["id"], aid))
+    if a["feedback"] != "mistake":
+        _alert_update(eid, aid, user, cancelled=True)
+    return {"ok": True}
+
+
+@app.get("/api/feed/handled")
+def feed_handled(since: int = 0, user=Depends(auth.current_user)):
+    """Alerts someone acknowledged or cancelled since `since`: other phones stop their alarm."""
+    rows = db.query("SELECT e.id FROM memberships m JOIN elders e ON e.id = m.elder_id WHERE m.user_id = ?", (user["id"],))
+    since = max(since, db.now() - 86400)
+    out = []
+    for shard, ids in db.group_by_shard([r["id"] for r in rows]).items():
+        marks = ",".join("?" * len(ids))
+        out += db.query(f"""SELECT id, elder_id, acked_at, feedback = 'mistake' AS cancelled FROM alerts
+                            WHERE elder_id IN ({marks}) AND acked_at > ?""", (*ids, since), name=shard)
+    return out
+
+
+class PushSub(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    keys: dict
+
+
+class PushEnd(BaseModel):
+    endpoint: str = Field(max_length=1000)
+
+
+@app.get("/api/push/key")
+def push_key():
+    from . import push
+    return {"key": push.public_key()}
+
+
+@app.post("/api/push/subscribe")
+def push_subscribe(body: PushSub, request: Request, user=Depends(auth.current_user)):
+    from . import push
+    p256dh, auth_key = str(body.keys.get("p256dh", "")), str(body.keys.get("auth", ""))
+    if not push.allowed_endpoint(body.endpoint) or not re.fullmatch(r"[A-Za-z0-9_-]{80,100}", p256dh)             or not re.fullmatch(r"[A-Za-z0-9_-]{16,32}", auth_key):
+        raise HTTPException(422, "This browser's push service is not supported.")
+    with db.tx() as con:
+        con.execute("""INSERT INTO push_subs(endpoint, user_id, p256dh, auth, user_agent, created_at) VALUES (?,?,?,?,?,?)
+                       ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
+                       auth = excluded.auth""",
+                    (body.endpoint, user["id"], p256dh, auth_key, (request.headers.get("user-agent") or "")[:200], db.now()))
+    return {"ok": True}
+
+
+@app.post("/api/push/unsubscribe")
+def push_unsubscribe(body: PushEnd, user=Depends(auth.current_user)):
+    with db.tx() as con:
+        con.execute("DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?", (body.endpoint, user["id"]))
+    return {"ok": True}
+
+
+@app.post("/api/push/test")
+def push_test(user=Depends(auth.current_user)):
+    from . import push
+    n = push.to_user(user["id"], {"title": "Swasya notifications are on",
+                                  "body": "SOS and urgent alerts will arrive here, with vibration, even when Swasya is closed.",
+                                  "level": "test", "tag": "nn-test", "url": "/#/"})
+    return {"ok": True, "devices": n}
 
 
 @app.get("/api/feed")

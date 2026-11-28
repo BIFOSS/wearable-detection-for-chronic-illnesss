@@ -45,6 +45,11 @@ CREATE INDEX IF NOT EXISTS idx_memberships_elder ON memberships(elder_id);
 CREATE TABLE IF NOT EXISTS invites (
   code TEXT PRIMARY KEY, elder_id INTEGER NOT NULL REFERENCES elders(id) ON DELETE CASCADE,
   role TEXT NOT NULL, created_by INTEGER, expires INTEGER NOT NULL);
+-- phone notifications (Web Push): one row per browser that turned notifications on
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  p256dh TEXT NOT NULL, auth TEXT NOT NULL, user_agent TEXT, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subs(user_id);
 """
 
 SHARD_SCHEMA = """

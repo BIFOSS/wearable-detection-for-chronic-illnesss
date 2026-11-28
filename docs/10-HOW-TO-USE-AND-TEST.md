@@ -135,6 +135,7 @@ These are synthetic people: this checks that the software reacts as designed, no
 | 13 | Week in plain words | Lakshmi, Overview, "This week" card | Pulse, oxygen, steps, sleep and alerts vs usual, in 3 or 4 sentences plus a table; every number matches the readings |
 | 13b | Today so far | A new elder fed by BenchTwin, after a fall or SOS ([11-LIVE-DEMO-BENCHTWIN.md](11-LIVE-DEMO-BENCHTWIN.md)) | Timeline of events with times, latest values and today's range, AI note that starts with what to do now |
 | 14 | First-time user | Log out, press "Try the demo" | A guest account with three elders opens in about 5 seconds |
+| 14b | Phone alerts | On the https link: Account, Alerts on this phone, Turn on; then `simulate.py event sos` | Notification with vibration on the phone, also with the app closed; **Raised by mistake** cancels it for the whole family |
 | 15 | Friendly errors | Register with a 3-letter password or "98450-12345" as phone | "Password must be at least 8 characters"; the phone format is accepted |
 
 ### 3.4 Through the API (for developers)

@@ -44,6 +44,9 @@ Swasya decides in two places:
 | 18 | Data quality gate | Says "insufficient data" instead of false reassurance | Server |
 | 19 | Clean data | Each reading stored once, impossible values rejected, rate limits | Server |
 | 20 | Try the demo, phones | One-click guest copy; QR code for judges' phones | Server + app |
+| 21 | Phone notifications | Web Push for SOS and red alerts, with vibration, even when the app is closed | Server + phone |
+| 22 | Alarm on the screen | Siren and vibration for SOS, beeps for red; Stop alarm; sound and vibration can be turned off | App |
+| 23 | Raised by mistake | A guardian cancels an alert; every family phone stops its alarm; kept in history as a mistake | Server + app |
 
 ## 3. Conditions we look for
 
@@ -222,9 +225,10 @@ The prior of 2 and 2 stops one answer from swinging it. Sensitivity scales the w
 | Elders | `GET /api/elders`, `POST /api/elders`, `GET/PATCH/DELETE /api/elders/{id}` | List, add, view (with assessment), edit, delete |
 | Device | `POST /api/elders/{id}/device/rotate-key`, `GET /api/elders/{id}/link` | New device key; link health and BenchTwin bridge code |
 | Data | `GET /api/elders/{id}/readings`, `GET /api/elders/{id}/alerts` | Trends and alert history |
-| Alerts | `POST /api/elders/{id}/alerts/{aid}/ack`, `POST .../feedback` | "I've seen it"; useful or false alarm |
+| Alerts | `POST /api/elders/{id}/alerts/{aid}/ack`, `POST .../feedback`, `POST .../cancel` | "I've seen it"; useful or false alarm; raised by mistake |
 | Summary | `GET /api/elders/{id}/summary` | Today so far / This week: text, source, rows, events |
-| Live | `GET /api/feed` | New alerts for the pop-ups (polled every 15 s) |
+| Live | `GET /api/feed`, `GET /api/feed/handled` | New alerts for the pop-ups (polled every 5 s); alerts someone saw or cancelled, so other phones stop their alarm |
+| Push | `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe`, `POST /api/push/test` | Phone notifications: the server's public key, register or remove this phone, send a test |
 | Family | `POST /api/elders/{id}/invites`, `POST /api/invites/accept`, `DELETE /api/elders/{id}/members/{uid}` | Share with family, doctor or ASHA worker |
 | Demo | `POST /api/demo`, `POST /api/demo/guest` | Add demo elders; one-click guest copy |
 | Device upload | `POST /api/ingest` (batch, `X-Device-Key`) | Wi-Fi band and the BenchTwin bridge; reply says which readings to delete from the queue |

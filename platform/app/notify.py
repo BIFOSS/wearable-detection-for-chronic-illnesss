@@ -28,8 +28,25 @@ def _post(payload):
         print(f"[notify] webhook failed: {exc!r}")
 
 
+def _push(elder, alert):
+    """Phone notification for SOS and red alerts. Only live ones: alerts recreated while replaying
+    history (demo data) are older than 15 minutes and are never pushed."""
+    if alert["level"] not in ("sos", "red") or db.now() - int(alert.get("ts") or db.now()) > 900:
+        return
+    from . import push
+    try:
+        push.to_elder_family(elder["id"], {
+            "title": ("SOS: " if alert["level"] == "sos" else "Alert: ") + f"{elder['name']}",
+            "body": alert["title"] + (". Call them now." if alert["level"] == "sos" else "."),
+            "level": alert["level"], "tag": f"nn-{alert['id']}", "url": f"/#/e/{elder['id']}/overview",
+            "alert_id": alert["id"], "elder_id": elder["id"]})
+    except Exception as exc:                                   # a push problem never blocks the alert itself
+        print(f"[push] {exc!r}")
+
+
 def alert_created(elder, alert):
     print(f"[alert] {alert['level'].upper():6} {elder['name']}: {alert['title']}")
+    _push(elder, alert)
     if not WEBHOOK or alert["level"] not in ("sos", "red") or elder.get("simulated"):
         return
     people = db.query("SELECT u.phone FROM memberships m JOIN users u ON u.id = m.user_id "

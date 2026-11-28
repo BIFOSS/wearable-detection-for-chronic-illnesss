@@ -73,6 +73,33 @@ python phone.py --url https://PASTE-THE-ADDRESS.trycloudflare.com
 
 Anyone with the link can open the app while the tunnel runs, so close the tunnel (Ctrl+C) after judging. The address changes every time. On https the BenchTwin bridge also sends directly, with no relay window.
 
+## Phone notifications, vibration and cancelling a mistake
+
+**Notifications that arrive when Swasya is closed** (Web Push). Open Swasya on the https link (way 3), log in, then
+either press **Turn on alerts** on the dashboard or go to **Account**, **Alerts on this phone**, **Turn on**. Allow
+notifications when the phone asks. A test notification arrives at once. From then on every SOS and urgent (red) alert
+for the elders you follow arrives as a phone notification, with vibration, even when the app is closed or the phone is
+locked. An SOS stays on the lock screen until someone taps it.
+
+| Phone | Works |
+|---|---|
+| Android, Chrome or Edge | Notifications, vibration, sound in the app |
+| iPhone, Safari (iOS 16.4 or newer) | Notifications after **Add to Home Screen** and opening Swasya from that icon. iPhones do not allow vibration from web apps. |
+| Any phone on the http address (ways 1 and 2) | Pop-up, alarm sound and vibration (Android) while Swasya is open; no notifications when closed |
+
+**Vibration and sound** are on by default. Each can be turned off on **Account**, **Alerts on this phone** (saved on
+that phone only).
+
+**Raised by mistake.** If the elder pressed SOS by accident, or a fall was not a fall, any guardian can cancel it:
+
+- on the alert pop-up in the app: **Raised by mistake**;
+- on the phone notification: the **Raised by mistake** button;
+- in the elder's **Alerts** tab.
+
+Every family member's alarm and vibration stops, their notification changes to "Cancelled", and the alert stays in
+the history marked "Cancelled: raised by mistake". **Stop alarm** only silences your own phone and keeps the alert
+open. **I've seen it** stops everyone's alarm and says who is handling it.
+
 ## What the judges do on the phone
 
 1. Scan the QR code (or type the address into Chrome or Safari).

@@ -382,3 +382,90 @@ def test_client_ip_behind_a_tunnel(monkeypatch):
     assert main._client_ip(req) == "49.37.1.2"
     req.headers = {"x-forwarded-for": "10.0.0.9, 127.0.0.1"}
     assert main._client_ip(req) == "10.0.0.9"
+
+
+def test_web_push_encryption_and_vapid_are_correct():
+    """Decrypt a push message the way a phone does (RFC 8291) and check the VAPID signature (RFC 8292)."""
+    import base64
+    import json as _json
+    import struct
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from app import push
+    ua = ec.generate_private_key(ec.SECP256R1())                      # the phone's key pair
+    ua_pub = push._raw_public(ua.public_key())
+    auth = b"0123456789abcdef"
+    body = push.encrypt(b'{"title":"SOS"}', push.b64u(ua_pub), push.b64u(auth))
+    salt, rs, idlen = body[:16], *struct.unpack("!IB", body[16:21])
+    as_pub, ct = body[21:21 + idlen], body[21 + idlen:]
+    assert rs == 4096 and idlen == 65
+    shared = ua.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), as_pub))
+    ikm = push._hkdf(auth, shared, b"WebPush: info\x00" + ua_pub + as_pub, 32)
+    cek = push._hkdf(salt, ikm, b"Content-Encoding: aes128gcm\x00", 16)
+    nonce = push._hkdf(salt, ikm, b"Content-Encoding: nonce\x00", 12)
+    assert AESGCM(cek).decrypt(nonce, ct, None) == b'{"title":"SOS"}\x02'
+
+    hdr = push.vapid_header("https://fcm.googleapis.com/fcm/send/abc")
+    jwt, k = hdr[len("vapid t="):].split(", k=")
+    h, c, sig = jwt.split(".")
+    claims = _json.loads(base64.urlsafe_b64decode(c + "=="))
+    assert claims["aud"] == "https://fcm.googleapis.com" and claims["exp"] > 0 and claims["sub"].startswith(("mailto:", "https:"))
+    raw = push.unb64u(sig)
+    pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), push.unb64u(k))
+    pub.verify(encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")),
+               f"{h}.{c}".encode(), ec.ECDSA(hashes.SHA256()))           # raises if the signature is wrong
+    assert k == push.public_key()
+    assert push.allowed_endpoint("https://fcm.googleapis.com/fcm/send/x")
+    assert push.allowed_endpoint("https://wns2-bl2p.notify.windows.com/w/?token=x")
+    assert not push.allowed_endpoint("http://fcm.googleapis.com/x")       # not https
+    assert not push.allowed_endpoint("https://127.0.0.1/admin")           # never a local or chosen address
+    assert not push.allowed_endpoint("https://evil.example/fcm.googleapis.com")
+
+
+def test_push_subscribe_alerts_cancel_and_handled(client, monkeypatch):
+    import time as _t
+    from app import push
+    sent = []
+    monkeypatch.setattr(push, "to_elder_family", lambda eid, msg, urgent=True: sent.append((eid, msg, urgent)) or 1)
+    owner = account("pushowner@test.in")
+    viewer = account("pushviewer@test.in")
+    assert owner.get("/api/push/key").json()["key"] == push.public_key()
+    good = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "B" + "A" * 86, "auth": "A" * 22}}
+    assert owner.post("/api/push/subscribe", json=good).status_code == 200
+    assert owner.post("/api/push/subscribe", json={**good, "endpoint": "https://127.0.0.1/x"}).status_code == 422
+    assert db.one("SELECT COUNT(*) AS n FROM push_subs WHERE endpoint = ?", (good["endpoint"],))["n"] == 1
+
+    r = owner.post("/api/elders", json={"name": "Pushy", "home_lat": 12.97, "home_lon": 77.59}).json()
+    eid, key = r["id"], {"X-Device-Key": r["device_key"]}
+    code = owner.post(f"/api/elders/{eid}/invites", json={"role": "viewer"}).json()["code"]
+    viewer.post("/api/invites/accept", json={"code": code})
+    now = _t.time()
+    rows = [{"seq": i + 1, "ts": now - 600 + i * 10, "hr": 74, "spo2": 97, "temp": 33.6, "steps": 1, "status": 0} for i in range(40)]
+    rows.append({"seq": 41, "ts": now - 2, "hr": 108, "spo2": 95, "temp": 33.8, "steps": 0, "status": 3})
+    client.post("/api/ingest", json={"boot": "P1", "transport": "bridge", "readings": rows}, headers=key)
+    engine.process_elder(eid)
+    sos = [m for e_, m, u in sent if e_ == eid and m.get("level") == "sos"]
+    assert sos and sos[0]["tag"].startswith("nn-") and "Call them now" in sos[0]["body"]
+    aid = sos[0]["alert_id"]
+
+    n_replay = len(sent)
+    engine.process_elder(eid, now=int(now) - 60)                    # a replay (now given) of an older moment
+    from app import notify
+    notify._push({"id": eid, "name": "Pushy"}, {"id": 1, "level": "sos", "title": "old", "ts": int(now) - 3600})
+    assert len(sent) == n_replay                                     # alerts older than 15 min are never pushed
+    n_before = len(sent)
+
+    assert viewer.post(f"/api/elders/{eid}/alerts/{aid}/cancel").status_code in (403, 404)   # viewers cannot cancel
+    assert owner.post(f"/api/elders/{eid}/alerts/{aid}/cancel").status_code == 200
+    a = db.one("SELECT acked_at, feedback FROM alerts WHERE id = ?", (aid,), name=db.shard_of(eid))
+    assert a["feedback"] == "mistake" and a["acked_at"]
+    upd = sent[n_before:]
+    assert upd and upd[0][1]["handled"] and upd[0][1]["tag"] == f"nn-{aid}" and upd[0][2] is False and "mistake" in upd[0][1]["body"]
+    handled = viewer.get(f"/api/feed/handled?since={int(now) - 60}").json()
+    assert any(h["id"] == aid and h["cancelled"] for h in handled)
+    sens = db.one("SELECT sensitivity FROM model_state WHERE elder_id = ?", (eid,), name=db.shard_of(eid))
+    assert sens is None or sens["sensitivity"] == 1.0                # a pressed button does not retune the person
+    assert owner.post("/api/push/unsubscribe", json={"endpoint": good["endpoint"]}).status_code == 200
+    db.delete_elder_data(eid)
