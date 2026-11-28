@@ -16,7 +16,10 @@
    The server turns these into family alerts (app, SMS gateway). On the real band the full sketch
    (../swasya_esp32) also sends SMS and calls through the SIM800L.
 
-   Serial commands (type in the Serial monitor): HOME = this position is home, ZONE <metres>, STATUS
+   Serial commands (type in the Serial monitor): HOME = this position is home, ZONE <metres>, STATUS,
+     HOME <lat>,<lon> = this position is that real home (BenchTwin's GPS starts in San Francisco; from then on
+     every position is reported relative to the real home, so moving the GPS Lat by +0.003 is still 331 m).
+     The Swasya bridge sends HOME <lat>,<lon> with the elder's home from the app each time the band starts.
 */
 #include <Wire.h>
 #include <TinyGPSPlus.h>
@@ -62,6 +65,8 @@ uint32_t stepsTotal = 0, stepsSinceReading = 0;
 float homeLat = 0, homeLon = 0;
 int   radiusM = DEFAULT_RADIUS_M;
 float anchorLat = 0, anchorLon = 0; bool hasAnchor = false;
+float offLat = 0, offLon = 0;             // simulated GPS to real home (HOME <lat>,<lon>); 0 on a real band
+float pendLat = 0, pendLon = 0; bool pendHome = false;
 float pdrN = 0, pdrE = 0, pdrDist = 0;
 float estLat = 0, estLon = 0, posErrM = 0, homeDistM = 0;
 char  posSrc = 'N';                       // G = GPS, P = dead reckoning, N = none yet
@@ -187,10 +192,24 @@ void vitalsTick() {                         // BenchTwin: knobs stand in for the
 }
 
 // ---------------- 8. POSITION + SAFE ZONE ---------
+void setHomeAt(float lat, float lon) {   // the current GPS position becomes this real place, and home
+  if (!gps.location.isValid()) {
+    pendLat = lat; pendLon = lon; pendHome = true;
+    Serial.println("[HOME] waiting for the first GPS fix");
+    return;
+  }
+  offLat = lat - gps.location.lat(); offLon = lon - gps.location.lng();
+  homeLat = lat; homeLon = lon; outsideZone = false; exitCount = 0; enterCount = 0;
+  anchorLat = lat; anchorLon = lon; estLat = lat; estLon = lon; hasAnchor = true;
+  pdrN = 0; pdrE = 0; pdrDist = 0; posErrM = 5; posSrc = 'G'; homeDistM = 0;
+  Serial.print("[HOME] set to "); Serial.print(lat, 6); Serial.print(','); Serial.println(lon, 6);
+}
+
 void positionTick() {
   bool fresh = gps.location.isValid() && gps.location.age() < 3000;
   if (fresh) {
-    anchorLat = gps.location.lat(); anchorLon = gps.location.lng(); hasAnchor = true;
+    if (pendHome) { pendHome = false; setHomeAt(pendLat, pendLon); }
+    anchorLat = gps.location.lat() + offLat; anchorLon = gps.location.lng() + offLon; hasAnchor = true;
     pdrN = 0; pdrE = 0; pdrDist = 0; estLat = anchorLat; estLon = anchorLon; posErrM = 5; posSrc = 'G';
     if (homeLat == 0 && homeLon == 0) {
       homeLat = estLat; homeLon = estLon;
@@ -258,6 +277,13 @@ void commandTick() {
     if (c != '\n' && c != '\r') { if (cmd.length() < 32) cmd += c; continue; }
     cmd.trim(); cmd.toUpperCase();
     if (cmd == "HOME" && posSrc != 'N') { homeLat = estLat; homeLon = estLon; outsideZone = false; Serial.println("[HOME] set here"); }
+    else if (cmd.startsWith("HOME ")) {                 // HOME 12.971600,77.594600 (comma or space)
+      String a = cmd.substring(5); a.replace(',', ' '); a.trim();
+      int sp = a.indexOf(' ');
+      float la = sp > 0 ? a.substring(0, sp).toFloat() : 0, lo = sp > 0 ? a.substring(sp + 1).toFloat() : 0;
+      if (sp > 0 && la >= -90 && la <= 90 && lo >= -180 && lo <= 180 && (la != 0 || lo != 0)) setHomeAt(la, lo);
+      else Serial.println("[HOME] use: HOME <lat>,<lon>");
+    }
     else if (cmd.startsWith("ZONE ")) { int m = cmd.substring(5).toInt(); if (m >= 50 && m <= 5000) radiusM = m; printStatus(); }
     else if (cmd == "STATUS") printStatus();
     cmd = "";

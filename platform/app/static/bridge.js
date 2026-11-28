@@ -40,6 +40,7 @@ function nnBridge(cfg) {
     '<div data-status style="font-weight:600"></div>' +
     '<div data-warn style="display:none;margin-top:6px;padding:6px 8px;background:#fff4e5;color:#8a4b00;font-weight:600"></div>' +
     '<div data-count style="color:#8b8b97;margin-top:4px"></div>' +
+    '<div data-home style="color:#157a46;margin-top:4px"></div>' +
     '<div data-last style="font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-top:6px;word-break:break-all"></div>' +
     '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' +
     '<button data-relay style="display:none;border:0;background:#6a1fd6;color:#fff;padding:8px 10px;cursor:pointer;font-weight:600">Connect through a window</button>' +
@@ -90,10 +91,31 @@ function nnBridge(cfg) {
     state.last = raw;
     state.lastLineAt = Date.now();
   }
+  // BenchTwin's GPS always starts in San Francisco. Each time the band starts, tell it where the elder's real
+  // home is (from the Swasya app) by typing "HOME <lat>,<lon>" into BenchTwin's Serial input.
+  function sendSerial(line) {
+    const input = document.querySelector("#mon-text"), form = document.querySelector("#mon-form");
+    if (!input || !form) return false;
+    input.value = line;
+    if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    return true;
+  }
+  function setHome(text) {
+    if (!cfg.home || !Number.isFinite(cfg.home.lat) || !Number.isFinite(cfg.home.lon)) return;
+    const boots = [...text.matchAll(/Swasya sim boot ([A-Za-z0-9]+)/g)];
+    const boot = boots.length ? boots[boots.length - 1][1] : null;
+    if (!boot || state.homedBoot === boot) return;
+    if (sendSerial("HOME " + cfg.home.lat.toFixed(6) + "," + cfg.home.lon.toFixed(6))) {
+      state.homedBoot = boot;
+      $("[data-home]").textContent = "Home set from Swasya: " + cfg.home.lat.toFixed(5) + ", " + cfg.home.lon.toFixed(5) +
+        ". Move the GPS Lat by +0.003 (about 331 m) to test leaving home.";
+    }
+  }
   function scan() {
     const text = monitorText();
     if (text === state.lastText) return;
     state.lastText = text;
+    setHome(text);
     const queuedBefore = state.queue.length, firstScan = !state.scanned;
     state.scanned = true;
     let m;

@@ -290,7 +290,8 @@ function deviceBox(e, key) {
 }
 // ------------------------------------------------------------ BenchTwin simulator link (prototype)
 function bridgeCode(e) {
-  const cfg = { server: location.origin, key: e.device_key, name: e.name, eid: e.id };
+  const cfg = { server: location.origin, key: e.device_key, name: e.name, eid: e.id,
+                home: e.home_lat != null && e.home_lon != null ? { lat: e.home_lat, lon: e.home_lon } : null };
   return `(${nnBridge.toString()})(${JSON.stringify(cfg)});`;
 }
 function benchTwinCard(e) {

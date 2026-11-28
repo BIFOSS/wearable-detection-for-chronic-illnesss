@@ -59,7 +59,7 @@ starts the server in its own window (reachable from phones), and opens the app, 
 <div class="steps">
 {step(1, "Make an elder for the band.", ' In the app press "Add elder": name <code>BenchTwin Amma</code>, home latitude <code>12.9716</code>, longitude <code>77.5946</code>, safe zone 200 m.')}
 {step(2, "Copy the bridge code.", ' Open the elder, then "Family & device", then "BenchTwin simulator", and copy the code.')}
-{step(3, "Start the band.", " In the BenchTwin tab press Simulate. Click the NEO-6M: Lat <code>12.9716</code>, then Lng <code>77.5946</code>. Type <code>HOME</code> in the Serial input.")}
+{step(3, "Start the band.", " In the BenchTwin tab press Simulate. The bridge (step 4) sets the GPS to the elder's home from the app by itself; the Serial monitor shows <code>[HOME] set to ...</code>.")}
 {step(4, "Paste the bridge.", " Press F12, open Console, paste the code, press Enter. A small Swasya bridge panel appears.")}
 {step(5, "Open the live window.", ' Click "Connect through a window", allow pop-ups. Put the Swasya live window beside BenchTwin and press "Turn on alarm sound" once.')}
 {step(6, "Keep BenchTwin in front.", " BenchTwin pauses while its tab is hidden. Watch the live window (status, alerts, alarm), or open the app in a separate window side by side.")}

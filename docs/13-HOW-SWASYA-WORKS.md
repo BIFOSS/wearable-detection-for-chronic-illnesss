@@ -275,7 +275,7 @@ The buzzer module is low-level triggered: VCC on 3V3, I/O on D25, and the sketch
 | Push button | SOS and "I am OK" | hold 2 s; short press in a countdown | SOS (code 3); fall cancel |
 | DS18B20 | Skin temperature | fixed at 22 °C in BenchTwin | Use `simulate.py event fever` for code 6 |
 | Speed box | Simulation clock | 0.1x to 10x | 10x turns the 2-minute rules into about 12 s |
-| Serial input | Commands | `HOME`, `ZONE <metres>` (50 to 5000), `STATUS` | Set home, change radius, print state |
+| Serial input | Commands | `HOME`, `HOME <lat>,<lon>`, `ZONE <metres>` (50 to 5000), `STATUS` | Set home (here, or at a real place: the bridge sends the app's home at each start), change radius, print state |
 
 To test the early-warning score, hold pulse knob 63 % (about 115 bpm, 2 points) and SpO2 knob 70 % (94 %, 1 point) for about 15 minutes: the median of the last 30 minutes then scores 3, which is watch. Pulse knob 79 % (about 134 bpm, 3 points) with SpO2 knob 55 % (91 %, 3 points) scores 6, which is red; at that pulse the band also raises its own resting-pulse alert after 2 minutes.
 

@@ -42,7 +42,7 @@ Use a new elder for each demo, so the summary tells only today's story.
 ## 3. Start the band in BenchTwin and connect it
 
 1. Open the BenchTwin link and press **Simulate**. The Serial monitor prints `Swasya sim boot ... IMU 1 TEMP 1`, then an `NN2,...` reading every 10 seconds.
-2. GPS: BenchTwin starts at San Francisco. Click the NEO-6M and set **Lat** `12.9716`, then **Lng** `77.5946` (one at a time). Type `HOME` in the Serial input and press Enter. You see `[HOME] set here`.
+2. GPS: nothing to do. BenchTwin's GPS starts in San Francisco, and once the bridge runs (step 3) it sends the elder's home from the app; the Serial monitor shows `[HOME] set to <your home>`. Without the bridge, type `HOME <lat>,<lon>` with the home in the Serial input.
 3. Press F12, open **Console**, paste the bridge code, press Enter. A small "Swasya bridge" panel appears.
 4. Click **Connect through a window**. Allow pop-ups for benchtwin.com if Chrome asks. A small **Swasya live** window opens: put it beside BenchTwin and keep it open.
 5. In the Swasya live window press **Turn on alarm sound** once (browsers allow sound only after a click). It shows the elder's status, pulse, oxygen, temperature, distance and the latest alerts, and sounds the alarm for SOS and red alerts.
@@ -132,6 +132,6 @@ The same events can be sent from a terminal to a demo elder (after **Try the dem
 | No readings arrive | The relay window was closed or blocked. Click **Connect through a window** again and allow pop-ups. |
 | Nothing changes when I move a control | BenchTwin was in a background tab, so the simulation was paused. Keep it in front; the bridge panel warns after 25 s without a reading. Also check the rule's time: low oxygen and an abnormal pulse need 2 minutes (12 s at 10× speed). |
 | No sound | Press **Turn on alarm sound** in the Swasya live window, and click once in the app window. Check the computer's volume. In BenchTwin, use the link in the README (the buzzer's VCC must go to 3V3). |
-| Distance is thousands of km | GPS still at San Francisco. Set Lat and Lng, then type `HOME`. |
+| Distance is thousands of km | The band has no home yet. Check the elder has a home location in the app (Edit elder), then restart the simulation with the bridge running, or type `HOME <lat>,<lon>` in the Serial input. |
 | Fall not detected | Move the slider faster from 0 g to 3 g, or use 3.5 g directly (section 4). |
 | Old events in the summary | Use a new elder for each demo (section 2). |
