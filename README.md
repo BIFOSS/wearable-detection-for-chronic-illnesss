@@ -39,6 +39,8 @@ It is an early warning, not a diagnosis.
 
 **Live demo script (make a fall in BenchTwin, see the alert and the AI summary in Swasya): [docs/11-LIVE-DEMO-BENCHTWIN.md](docs/11-LIVE-DEMO-BENCHTWIN.md)**
 
+**Start everything for a demo (server, demo data, app, BenchTwin, phone QR):** `powershell -ExecutionPolicy Bypass -File .\start.ps1`. Printable steps: [docs/manual/Swasya_Run_Sheet.pdf](docs/manual/Swasya_Run_Sheet.pdf).
+
 **Judges on their own phones (hotspot, same Wi-Fi or https link, with a QR code): [docs/12-OPEN-ON-PHONE.md](docs/12-OPEN-ON-PHONE.md)**
 
 **User manual (PDF) for first-time users, the prototype and the next band:** [English](docs/manual/Swasya_Manual_EN.pdf), [ಕನ್ನಡ](docs/manual/Swasya_Manual_KN.pdf), [हिन्दी](docs/manual/Swasya_Manual_HI.pdf). Rebuild with `python docs/manual/build_manual.py`.
