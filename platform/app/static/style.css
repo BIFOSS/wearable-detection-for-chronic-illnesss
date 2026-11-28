@@ -155,7 +155,8 @@ h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
   .wrap { padding: 0 16px 80px; }
   .top-in { padding: 0 16px; height: 60px; gap: 8px; }
   .nav { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; justify-content: space-around; z-index: 60; border-inline: 0; border-bottom: 0; }
-  .nav a { flex: 1; justify-content: center; padding: 10px 4px; }
+  .nav a { flex: 1; justify-content: center; padding: 8px 4px; flex-direction: column; gap: 3px; font-size: 11px; }
+  .nav a span { display: block; }
   .user div { display: none; }
   .two, .grid2 { grid-template-columns: 1fr; }
   .list { grid-template-columns: 1fr; }
@@ -164,3 +165,6 @@ h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
   .tile .v { font-size: 28px; }
   .toast { bottom: 76px; }
 }
+
+.demo-box { margin-top: 18px; padding: 14px; background: var(--surface-2); }
+.err:empty { display: none; }

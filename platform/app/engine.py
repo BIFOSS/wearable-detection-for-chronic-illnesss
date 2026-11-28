@@ -87,6 +87,39 @@ def cusum(series, k=0.5, direction=1):
     return round(c, 2), above
 
 
+def sleep_nights(d, now, interval):
+    """Hours of stillness (steps <= 2 per reading) in each night window 21:00-09:00 IST.
+    A night counts only when at least 60 % of its readings arrived. Returns the last complete night,
+    the usual (median of the 14 before it), its spread, and the last 7 nights for charts."""
+    ts = d["ts"]
+    if ts.size == 0:
+        return {"last_h": None, "usual_h": None, "spread_h": 0.0, "nights_known": 0, "nights": []}
+    ih = ist_hour(ts)
+    in_night = (ih >= 21) | (ih < 9)
+    nid = ((ts + IST + 3 * 3600) // 86400).astype(int)              # 21:00 IST starts the next "night day"
+    still = np.nan_to_num(d["steps"], nan=99) <= 2
+    step = max(min(interval, 3600.0), 30.0)
+    expected = 12 * 3600 / step
+    nights = []
+    for n in np.unique(nid[in_night]):
+        end_ts = n * 86400 - IST - 3 * 3600 + 12 * 3600               # 09:00 IST that morning
+        if end_ts > now:
+            continue                                                  # tonight is not over yet
+        m = in_night & (nid == n)
+        if m.sum() < 0.6 * expected:
+            continue
+        nights.append((int(end_ts), round(float(np.sum(still & m)) * step / 3600, 1)))
+    nights.sort()
+    if not nights:
+        return {"last_h": None, "usual_h": None, "spread_h": 0.0, "nights_known": 0, "nights": []}
+    last_end, last_h = nights[-1]
+    prev = np.array([h for e, h in nights[:-1] if e >= last_end - 15 * 86400])
+    usual = round(float(np.median(prev)), 1) if prev.size >= 3 else None
+    spread = round(float(1.4826 * np.median(np.abs(prev - np.median(prev)))), 2) if prev.size >= 3 else 0.0
+    return {"last_h": last_h if last_end >= now - 30 * 3600 else None, "usual_h": usual, "spread_h": spread,
+            "nights_known": int(prev.size), "nights": [{"ts": e, "h": h} for e, h in nights[-7:]]}
+
+
 # ---------------------------------------------------------------- data
 def _load(elder, since, until):
     shard = db.shard_of(elder["id"])
@@ -110,7 +143,7 @@ def _sensitivity(elder):
 
 
 # ---------------------------------------------------------------- assessment
-def assess(elder, now=None):
+def assess(elder, now=None, use_model=True):
     eid = elder["id"]
     now = int(now or db.now())
     d = _load(elder, now - (BASELINE_DAYS + 7) * 86400, now)
@@ -199,6 +232,15 @@ def assess(elder, now=None):
     elif nights7 == 1:
         sig("night_wander", "yellow", "Left home once at night this week", "Watch for repeats.")
 
+    # 3b) Sleep, estimated from stillness at night (21:00-09:00 IST), the way screenless bands do it.
+    #     Each night is compared with this person's own usual nights (median of the last 14).
+    out["sleep"] = sleep = sleep_nights(d, now, interval)
+    if sleep["last_h"] is not None and sleep["usual_h"] is not None and sleep["nights_known"] >= 5:
+        short_by = sleep["usual_h"] - sleep["last_h"]
+        if short_by >= max(1.5, 2 * sleep["spread_h"]) / zlim:
+            sig("sleep_short", "yellow", f"Slept about {sleep['last_h']:.1f} h last night",
+                f"Usual {sleep['usual_h']:.1f} h. Short or broken sleep can come with pain, breathlessness, infection or confusion.")
+
     # 4) Personal baseline analytics
     if base["ts"].size < MIN_BASELINE_ROWS:
         out["learning_pct"] = int(100 * base["ts"].size / MIN_BASELINE_ROWS)
@@ -235,7 +277,7 @@ def assess(elder, now=None):
         # AI model (pluggable)
         Xb, okb = features.build(base, base, radius)
         ai = {"trained_on": int(okb.sum())}
-        for label, hours in (("frac_6h", 6), ("frac_24h", 24)):
+        for label, hours in ((("frac_6h", 6), ("frac_24h", 24)) if use_model else ()):   # skipped in fast history replays
             part = _sel(d, d["ts"] >= now - hours * 3600)
             Xr, okr = features.build(part, base, radius)
             res = models.scorer().score(eid, Xb[okb], Xr[okr], int(now // 86400), sens)
@@ -314,16 +356,16 @@ def _store(elder, result):
         notify.alert_created(elder, a)
 
 
-def process_elder(elder_id, now=None):
+def process_elder(elder_id, now=None, use_model=True):
     elder = db.one("SELECT * FROM elders WHERE id = ?", (elder_id,))
     if not elder:
         return None
-    result = assess(elder, now)
+    result = assess(elder, now, use_model)
     ai_review.apply(result, ai_review.stored(elder_id))     # hybrid rule: can only raise green to yellow
     if result["state"] in ("yellow", "red", "sos"):
         msg = result.pop("review_message", None)
         result["explain"] = ({"text": msg, "source": ai_review.llm.model_name()} if msg
-                             else explain.explain(result["signals"]))
+                             else explain.explain(result["signals"], allow_llm=now is None))   # replays of history use the template
     result.pop("review_message", None)
     _store(elder, result)
     if now is None:                                         # live only, not historical replays

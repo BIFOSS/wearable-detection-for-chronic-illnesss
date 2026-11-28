@@ -48,7 +48,7 @@ Copy-Item .env.example .env
 .venv\Scripts\python run.py
 ```
 
-Open http://localhost:8000 and log in with `demo@example.com` / `demo-pass-2026`.
+Open http://localhost:8000 and press **Try the demo**: one click makes a private guest account with the three demo elders (about 5 seconds), no sign-up. Or log in with `demo@example.com` / `demo-pass-2026`. A new account with no band gets an **Add demo elders** button on its empty dashboard.
 
 - **`simulate.py seed`** creates three demo elders with 21 days of synthetic readings: Ramesh (stable), Lakshmi (heart failure, slowly getting worse) and Shankar (dementia, a fall and night-time wandering).
 - **`train.py population`** trains the shared anomaly model that each elder's own model starts from.
@@ -76,7 +76,7 @@ The app runs in any browser on a phone or laptop and can be installed like an ap
 | Screen | What you see and do |
 |---|---|
 | **Dashboard** | One card per elder: status in plain words (OK, Watch, Alert, SOS), the reason, and the time of the last reading. SOS and red alerts also pop up on every family member's screen within seconds |
-| **Overview** (open an elder) | A big status banner with the reasons, today's pulse, oxygen, temperature, steps and distance from home, each with that person's usual range. Below: the AI engine panel (anomaly model, z-scores, drift), the AI review (second opinion), wandering numbers and the device link health |
+| **Overview** (open an elder) | **This week**: a short plain-language summary of the week for the caregiver. Then a big status banner with the reasons, today's pulse, oxygen, temperature, steps, distance from home and **sleep last night**, each with that person's usual range. Below: the AI engine panel (anomaly model, z-scores, drift), the AI review (second opinion), wandering numbers and the device link health |
 | **Trends** | Charts for 24 hours, 7 days or 30 days. The dashed band is the person's usual range. Numbered markers show the moment the system first noticed each change |
 | **Map** | Live position and the safe zone. A dashed path means the position was estimated from steps and heading because GPS was lost |
 | **Alerts** | Every alert with what changed and by how much. Guardians can mark one handled, and tell the system **Useful** or **False alarm**. That feedback tunes this person's sensitivity |
@@ -99,7 +99,7 @@ The app runs in any browser on a phone or laptop and can be installed like an ap
 .venv\Scripts\python -m pytest -q tests
 ```
 
-Expected: `29 passed`. They cover statistics, alerts, accounts and roles, ingest (no duplicates, no overwrite, value checks, rate limit), sharding, the AI review rules, the AI providers and fallback, and the fixes from code review.
+Expected: `32 passed`. They cover statistics, alerts, accounts and roles, ingest (no duplicates, no overwrite, value checks, rate limit), sharding, the AI review rules, the AI providers and fallback, and the fixes from code review.
 
 ### 3.2 Detection quality on the demo personas
 
@@ -109,7 +109,7 @@ Expected: `29 passed`. They cover statistics, alerts, accounts and roles, ingest
 
 Expected:
 - Ramesh: 0 of 14 days with an alert.
-- Lakshmi: change caught about 1 day after it began.
+- Lakshmi: change caught about 2 days after it began (her sleep, pulse and oxygen all shift).
 - Shankar: wandering caught about half a day after it began.
 
 These are synthetic people: this checks that the software reacts as designed, not clinical accuracy.
@@ -129,6 +129,10 @@ These are synthetic people: this checks that the software reacts as designed, no
 | 9 | Feedback learning | Alerts, press False alarm | "Personal sensitivity" on Overview drops below 1.00; safety alerts are never relaxed |
 | 10 | AI second opinion | Lakshmi, Overview, "AI review" card (needs a key, section 1) | Risk, confidence, pattern and reasons; every number in a reason matches the readings |
 | 11 | Device link | BenchTwin prototype, Overview, "Device link" | Readings, missing lines and duplicates ignored |
+| 12 | Sleep | Lakshmi, Overview, "Sleep last night" tile; Alerts | About 6 h vs her usual 7.5 h; a "Slept about 6.0 h last night" watch alert |
+| 13 | Week in plain words | Lakshmi, Overview, "This week" card | Pulse, oxygen, steps, sleep and alerts vs usual, in 3 or 4 sentences; every number matches the readings |
+| 14 | First-time user | Log out, press "Try the demo" | A guest account with three elders opens in about 5 seconds |
+| 15 | Friendly errors | Register with a 3-letter password or "98450-12345" as phone | "Password must be at least 8 characters"; the phone format is accepted |
 
 ### 3.4 Through the API (for developers)
 
@@ -206,10 +210,11 @@ Swasya uses several methods, each chosen for a reason. The numeric engine decide
 | 4 | Personal baseline | Median and spread (MAD) per 3-hour time-of-day slot over the last 14 days, so 3 am is never compared with 6 pm |
 | 5 | Lasting change | Robust z-score, EWMA and CUSUM; a change must last 6 hours, and one spike cannot raise an alert |
 | 6 | Anomaly model | Isolation Forest per person, fine-tuned from a population model (50 personal trees added); flags how much of the last 6 hours is unusual for this person |
-| 7 | Patterns | Heart strain (pulse up, activity down), breathing (oxygen down, pulse up), infection (temperature and pulse up), mobility decline, night wandering |
+| 7 | Patterns | Heart strain (pulse up, activity down), breathing (oxygen down, pulse up), infection (temperature and pulse up), mobility decline, night wandering, short sleep (hours of stillness at night vs the person's usual nights) |
 | 8 | AI second opinion | A language model (Claude Haiku through OpenRouter, Gemini as backup) reads the de-identified numbers, returns a risk level, a pattern and reasons in a fixed JSON format |
 | 9 | Grounding check | Every number in the AI's reasons must match a reading of the same kind ("oxygen 86 %" must match an SpO2 value). A reason with an invented number is dropped |
 | 10 | Hybrid rule | The AI can raise "as usual" to "watch". It can never lower an alert, cancel an SOS or diagnose |
+| 11b | Week in plain words | The week's numbers vs usual, turned into a short caregiver summary by the AI; rejected and replaced by the template if any number does not match |
 | 11 | Family feedback | "Useful" or "False alarm" tunes each person's sensitivity, and past feedback goes into each AI request |
 
 **Real output from the demo data (27 Nov 2026):**

@@ -112,7 +112,7 @@ def wilson(k, n, z=1.96):
 
 GROUND_TRUTH = {   # synthetic stories from simulate.py: which days should raise which kind of alert
     "Ramesh": {"onset_days_ago": None, "kinds": set()},
-    "Lakshmi": {"onset_days_ago": 4, "kinds": {"hf_pattern", "hr_drift", "spo2_drift", "mobility", "resp_pattern", "spo2_low"}},
+    "Lakshmi": {"onset_days_ago": 4, "kinds": {"hf_pattern", "hr_drift", "spo2_drift", "mobility", "resp_pattern", "spo2_low", "sleep_short"}},
     "Shankar": {"onset_days_ago": 5.5, "kinds": {"night_wander", "event_fall", "outside_now"}},
 }
 

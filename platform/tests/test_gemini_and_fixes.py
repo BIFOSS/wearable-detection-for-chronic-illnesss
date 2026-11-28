@@ -274,3 +274,56 @@ def test_llm_falls_back_to_second_provider(monkeypatch):
     assert llm.model_name().startswith("gemini")
     monkeypatch.setattr(gemini, "configured", lambda: False)                            # backup without a key: skipped
     assert [n for n, _ in llm.chain()] == ["openrouter"]
+
+
+# ---------------------------------------------------------------- first-time user experience (strict review fixes)
+def test_friendly_form_errors_and_phone_formats(client):
+    r = client.post("/api/auth/register", json={"name": "A", "email": "nope", "password": "1"})
+    assert r.status_code == 422
+    msg = r.json()["detail"]
+    assert isinstance(msg, str) and "Password must be at least 8 characters" in msg and "name@example.com" in msg
+    assert "pattern" not in msg and "String should" not in msg
+    for phone in ("98450-12345", "(+91) 98450 12345", "+91.98450.12345"):
+        r = client.post("/api/auth/register", json={"name": "Phone Test", "email": f"ph{abs(hash(phone)) % 10**8}@test.in",
+                                                     "phone": phone, "password": "longpassword"})
+        assert r.status_code == 200, (phone, r.text)
+    r = client.post("/api/auth/register", json={"name": "Phone Test", "email": "badphone@test.in", "phone": "12345", "password": "longpassword"})
+    assert r.status_code == 422 and "Mobile number" in r.json()["detail"]
+
+
+def test_demo_guest_and_demo_elders(client):
+    from fastapi.testclient import TestClient
+    from app.main import app as fastapi_app
+    g = TestClient(fastapi_app)
+    r = g.post("/api/demo/guest")
+    assert r.status_code == 200
+    names = sorted(e["name"] for e in g.get("/api/elders").json())
+    assert names == ["Lakshmi", "Ramesh", "Shankar"]
+    states = {e["name"]: e["state"] for e in g.get("/api/elders").json()}
+    assert states["Ramesh"] == "green" and states["Lakshmi"] in ("red", "sos") and states["Shankar"] == "sos"
+    assert g.post("/api/demo").json()["added"] == 0                      # never doubles up
+    u = account("demoadd@test.in")
+    assert u.post("/api/demo").json()["added"] == 3
+    assert TestClient(fastapi_app).post("/api/demo").status_code == 401   # needs a login
+    for c in (g, u):                                                       # leave no extra demo elders behind
+        for e in c.get("/api/elders").json():
+            db.delete_elder_data(e["id"])
+
+
+def test_sleep_and_weekly_summary(client):
+    from app import summary
+    from fastapi.testclient import TestClient
+    from app.main import app as fastapi_app
+    g = TestClient(fastapi_app)
+    g.post("/api/demo/guest")
+    lak = next(e for e in g.get("/api/elders").json() if e["name"] == "Lakshmi")
+    a = g.get(f"/api/elders/{lak['id']}").json()["assessment"]
+    assert a["sleep"]["usual_h"] and a["sleep"]["last_h"] < a["sleep"]["usual_h"]     # broken sleep in her story
+    w = g.get(f"/api/elders/{lak['id']}/summary").json()
+    assert w["source"] == "template" and "This is not a diagnosis." in w["text"] and "steps a day" in w["text"]
+    assert w["facts"]["usual_sleep_hours"] and w["facts"]["red_or_sos_alerts"] >= 1
+    stranger = account("nosummary@test.in")
+    assert stranger.get(f"/api/elders/{lak['id']}/summary").status_code == 404
+    assert summary.template(None).startswith("No readings yet")
+    for e in g.get("/api/elders").json():
+        db.delete_elder_data(e["id"])

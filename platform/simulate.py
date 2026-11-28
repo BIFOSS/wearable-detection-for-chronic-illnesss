@@ -11,6 +11,7 @@ Personas (Bengaluru):
 """
 import argparse
 import math
+import secrets
 import os
 import sys
 import time
@@ -67,6 +68,8 @@ def day_rows(p, rng, now, days=21):
             hr += 2.6 * k
             spo2 -= 0.55 * k
             steps *= max(0.35, 1 - 0.17 * k)
+            if asleep and days_left < 2.5 and rng.random() < 0.35:
+                steps = rng.integers(6, 30)                      # wakes breathless at night: broken sleep
         lat, lon = offset(p["lat"], p["lon"], north + rng.normal(0, 4), east + rng.normal(0, 4))
         d = dist(p["lat"], p["lon"], lat, lon)
         rows.append((ts, round(hr, 1), round(min(spo2, 100), 1), round(temp, 2), round(steps), lat, lon, d,
@@ -102,9 +105,36 @@ def fall_event(p, rng, now):
             (int(now - 300), 98.0, 95.5, 33.8, 0, lat, lon, d, 2, "G")]
 
 
+def add_personas(uid, seed_value=7, replay_days=14):
+    """Create the three demo elders for one account: 21 days of readings, then replay the engine every 6 h
+    over the last 14 days so alerts carry the time the system FIRST noticed each change."""
+    rng = np.random.default_rng(seed_value)
+    now = db.now()
+    created = []
+    for p in PERSONAS:
+        with db.tx() as con:                                       # global: profile, shard map, access
+            eid = con.execute("""INSERT INTO elders(name, age, sex, conditions, home_lat, home_lon, radius_m, device_id,
+                                 device_key, simulated, created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)""",
+                              (p["name"], p["age"], p["sex"], p["conditions"], p["lat"], p["lon"], p["radius"],
+                               f"SW-DEMO-{p['name'].upper()}-{secrets.token_hex(3).upper()}", "DEMO" + secrets.token_hex(10).upper(),
+                               now - 21 * 86400)).lastrowid
+            con.execute("UPDATE elders SET shard = ? WHERE id = ?", (db.pick_shard(eid), eid))
+            con.execute("INSERT INTO memberships(user_id, elder_id, role) VALUES (?,?, 'owner')", (uid, eid))
+        with db.tx(db.shard_of(eid)) as con:                       # shard: time series + rollups
+            con.executemany("""INSERT INTO readings(elder_id, ts, hr, spo2, temp, steps, lat, lon, home_dist, status, pos_src)
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?)""", [(eid, *r) for r in day_rows(p, rng, now)])
+            db.rebuild_rollups(con, eid)
+        created.append(eid)
+    for eid in created:
+        for t in range(now - replay_days * 86400, now, 6 * 3600):
+            engine.process_elder(eid, now=t, use_model=replay_days >= 14)   # quick replay skips the model
+    for eid in created:
+        engine.process_elder(eid)
+    return created
+
+
 def seed():
     db.init()
-    rng = np.random.default_rng(7)
     now = db.now()
     user = db.one("SELECT id FROM users WHERE email = ?", (DEMO_EMAIL,))
     if user:
@@ -115,25 +145,7 @@ def seed():
         with db.tx() as con:
             uid = con.execute("INSERT INTO users(name, email, phone, pw_hash, created_at) VALUES (?,?,?,?,?)",
                               ("Demo Guardian", DEMO_EMAIL, "", auth.hash_password(DEMO_PASSWORD), now)).lastrowid
-    created = []
-    for p in PERSONAS:
-        with db.tx() as con:                                       # global: profile, shard map, access
-            eid = con.execute("""INSERT INTO elders(name, age, sex, conditions, home_lat, home_lon, radius_m, device_id,
-                                 device_key, simulated, created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)""",
-                              (p["name"], p["age"], p["sex"], p["conditions"], p["lat"], p["lon"], p["radius"],
-                               f"NN-DEMO-{p['name'].upper()}", f"DEMOKEY{p['name'].upper()}{rng.integers(1e6)}", now - 21 * 86400)).lastrowid
-            con.execute("UPDATE elders SET shard = ? WHERE id = ?", (db.pick_shard(eid), eid))
-            con.execute("INSERT INTO memberships(user_id, elder_id, role) VALUES (?,?, 'owner')", (uid, eid))
-        with db.tx(db.shard_of(eid)) as con:                       # shard: time series + rollups
-            con.executemany("""INSERT INTO readings(elder_id, ts, hr, spo2, temp, steps, lat, lon, home_dist, status, pos_src)
-                               VALUES (?,?,?,?,?,?,?,?,?,?,?)""", [(eid, *r) for r in day_rows(p, rng, now)])
-            db.rebuild_rollups(con, eid)
-        created.append(eid)
-    # Replay the engine every 6 h over the last 14 days, as the live server would have run it, so alerts carry
-    # the time the system FIRST noticed each change (the "first noticed" markers in the app).
-    for eid in created:
-        for t in range(now - 14 * 86400, now, 6 * 3600):
-            engine.process_elder(eid, now=t)
+    created = add_personas(uid)
     for eid in created:
         r = engine.process_elder(eid)
         name = db.one("SELECT name FROM elders WHERE id = ?", (eid,))["name"]

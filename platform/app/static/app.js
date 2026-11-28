@@ -38,6 +38,7 @@ const IC = {
   chip: svg('<path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),
   compass: svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 4-4 2 2-4z"/>'),
   back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
 };
 
 const CONDITIONS = ["Hypertension", "Diabetes", "Heart failure", "Heart disease", "COPD / Asthma",
@@ -175,9 +176,20 @@ function authForm(title, fields, submit, alt) {
 function viewLogin() {
   authForm(t("login"), [["email", t("email"), "email", 'autocomplete="username"'], ["password", t("password"), "password", 'autocomplete="current-password"']],
     (b) => api("/api/auth/login", { method: "POST", body: b }), `${esc(t("newHere"))} <a href="#/register">${esc(t("register"))}</a>`);
+  const card = document.querySelector(".auth");
+  card.insertAdjacentHTML("afterbegin", `<p class="hint" style="margin:0 0 14px">Swasya warns families when an elder's
+    pulse, oxygen, sleep, activity or location changes from their own normal, and says why.</p>`);
+  card.insertAdjacentHTML("beforeend", `<div class="demo-box"><b>First time here?</b>
+    <p class="hint" style="margin:4px 0 10px">See it working with three demo elders. No sign-up, nothing to install.</p>
+    <button class="btn ghost" id="guest" style="width:100%">Try the demo</button><p class="err" id="gerr"></p></div>`);
+  $("#guest").onclick = async () => {
+    $("#guest").disabled = true; $("#guest").textContent = "Preparing 3 weeks of demo data...";
+    try { await api("/api/demo/guest", { method: "POST" }); me = await api("/api/me"); paintChrome(); location.hash = "#/"; render(); }
+    catch (e) { $("#gerr").textContent = e.message; $("#guest").disabled = false; $("#guest").textContent = "Try the demo"; }
+  };
 }
 function viewRegister() {
-  authForm(t("register"), [["name", t("name"), "text", 'autocomplete="name"'], ["phone", t("phone"), "tel", 'placeholder="+91 98765 43210" pattern="\\+?[0-9 ]{10,15}"'],
+  authForm(t("register"), [["name", t("name"), "text", 'autocomplete="name"'], ["phone", t("phone"), "tel", 'placeholder="+91 98765 43210" autocomplete="tel"'],
     ["email", t("email"), "email", 'autocomplete="username"'], ["password", t("password") + " (8+ characters)", "password", 'minlength="8" autocomplete="new-password"']],
     (b) => api("/api/auth/register", { method: "POST", body: b }), `${esc(t("haveAccount"))} <a href="#/login">${esc(t("login"))}</a>`);
 }
@@ -203,7 +215,14 @@ async function viewHome() {
   app.innerHTML = `<div class="page-head"><div><h1>${esc(t("elders"))}</h1><p class="sub">${esc(t("elders_sub"))}</p></div>
     <div class="row"><a class="btn" href="#/add">${IC.plus} ${esc(t("add"))}</a><a class="btn ghost" href="#/join">${esc(t("join"))}</a>${notifBtn}</div></div>
     ${elders.length ? `<div class="list">${elders.map(card).join("")}</div>`
-      : `<div class="card empty"><h2>${esc(t("noOne"))}</h2><p>${esc(t("noOneHint"))}</p></div>`}`;
+      : `<div class="card empty"><h2>${esc(t("noOne"))}</h2><p>${esc(t("noOneHint"))}</p>
+          <p class="hint" style="margin-top:14px">No band yet? Add three demo elders to see alerts, trends and the map working.</p>
+          <button class="btn ghost" id="demo">Add demo elders</button><p class="err" id="derr"></p></div>`}`;
+  if ($("#demo")) $("#demo").onclick = async () => {
+    $("#demo").disabled = true; $("#demo").textContent = "Preparing 3 weeks of demo data...";
+    try { await api("/api/demo", { method: "POST" }); render(); }
+    catch (e) { $("#derr").textContent = e.message; $("#demo").disabled = false; $("#demo").textContent = "Add demo elders"; }
+  };
   if ($("#notif")) $("#notif").onclick = async () => { await Notification.requestPermission(); render(); };
   refreshTimer = setInterval(() => { if (location.hash === "#/" || location.hash === "") render(); }, 30000);
 }
@@ -347,12 +366,13 @@ async function tabOverview(el, e, a) {
   const zrow = (k, label) => `<span>${label}</span><span>${zz[k] == null ? "-" : (zz[k] > 0 ? "+" : "") + zz[k]}</span>`;
   const pulses = r.hr.filter((v) => v != null && v > 0);
   const avg = pulses.length ? pulses.reduce((s, v) => s + v, 0) / pulses.length : null;
-  el.innerHTML = `<div class="split"><div class="stack"><div class="tiles">
+  el.innerHTML = `<div class="card" id="week"><div class="panel-head"><h2>This week</h2><span class="ico">${IC.compass}</span></div><p class="hint" style="margin:0">Writing this week's summary...</p></div><div class="split"><div class="stack"><div class="tiles">
       ${tile("heart", t("pulse"), num(l.hr), "bpm", normal("hr"))}
       ${tile("drop", t("oxygen"), num(l.spo2), "%", normal("spo2", 1))}
       ${tile("thermo", t("temp"), num(l.temp, 1), "°C", normal("temp", 1))}
       ${tile("steps", t("steps"), Math.round(steps24), "", a.steps ? `${esc(t("usual"))} ${a.steps.per_day_baseline}` : "")}
       ${tile("pin", t("home"), dist(l.home_dist), "", l.pos_src === "P" ? esc(t("estimated")) : l.pos_src === "G" ? t("gps") : "")}
+      ${tile("moon", "Sleep last night", a.sleep?.last_h != null ? num(a.sleep.last_h, 1) : "-", "h", a.sleep?.usual_h != null ? `${esc(t("usual"))} ${num(a.sleep.usual_h, 1)} h` : "estimated from stillness at night")}
     </div>
     <p class="hint" style="margin:0">${esc(t("lastSeen"))}: ${ago(l.ts)} · data coverage last 6 h: ${a.coverage != null ? Math.round(a.coverage * 100) + "%" : "-"}</p>
       <div class="card"><div class="panel-head"><h2>${esc(t("aiEngine"))}</h2><span class="ico">${IC.chip}</span></div>
@@ -429,6 +449,11 @@ async function tabOverview(el, e, a) {
           min: Math.max(30, Math.floor((Math.min(...pulses, ...greys.map((g) => g.y[0])) - 10) / 10) * 10),
           max: Math.ceil((Math.max(...pulses, ...greys.map((g) => g.y[1])) + 10) / 10) * 10, grid: { color: soft }, border: { display: false }, ticks: { color: muted, maxTicksLimit: 5 } } } },
   }));
+  api(`/api/elders/${e.id}/summary`).then((w) => {
+    const box = $("#week");
+    if (box) box.innerHTML = `<div class="panel-head"><h2>This week</h2><span class="ico">${IC.compass}</span></div>
+      <p style="margin:0 0 8px">${esc(w.text)}</p><p class="hint" style="margin:0">Written by ${esc(w.source)}. Every number comes from the band's readings.</p>`;
+  }).catch(() => { const box = $("#week"); if (box) box.remove(); });
 }
 
 const RANGES = [["24 h", 24], ["3 days", 72], ["7 days", 168], ["14 days", 336]];

@@ -3,6 +3,7 @@ import json
 import math
 import os
 import queue
+import re
 import secrets
 import string
 import threading
@@ -11,7 +12,8 @@ from contextlib import asynccontextmanager
 from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -93,11 +95,23 @@ async def device_bridge_cors(request: Request, call_next):
 
 
 # ------------------------------------------------------------ schemas
+def _clean_phone(v):
+    """'98450-12345', '(+91) 98450 12345' and '+91.98450.12345' all become '+919845012345' / '9845012345'."""
+    if v is None:
+        return v
+    s = re.sub(r"[\s\-().]", "", str(v))
+    if s and not re.fullmatch(r"\+?\d{10,13}", s):
+        raise ValueError("phone")
+    return s
+
+
 class Register(BaseModel):
     name: str = Field(min_length=2, max_length=60)
     email: EmailStr
-    phone: str = Field(default="", max_length=16, pattern=r"^\+?[0-9 ]{0,15}$")
+    phone: str = Field(default="", max_length=24)
     password: str = Field(min_length=8, max_length=128)
+
+    _phone = field_validator("phone", mode="before")(lambda cls, v: _clean_phone(v) or "")
 
 
 class Login(BaseModel):
@@ -107,7 +121,8 @@ class Login(BaseModel):
 
 class MePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=60)
-    phone: Optional[str] = Field(default=None, max_length=16, pattern=r"^\+?[0-9 ]{0,15}$")
+    phone: Optional[str] = Field(default=None, max_length=24)
+    _phone = field_validator("phone", mode="before")(lambda cls, v: _clean_phone(v))
     lang: Optional[Literal["en", "kn", "hi", "ta", "te", "ml", "mr", "ur"]] = None
 
 
@@ -150,6 +165,47 @@ class InviteAccept(BaseModel):
 
 class Feedback(BaseModel):
     useful: bool
+
+
+# ------------------------------------------------------------ friendly form errors
+FIELD_LABEL = {"name": "Name", "email": "Email", "password": "Password", "new": "New password", "current": "Current password",
+               "phone": "Mobile number", "age": "Age", "radius_m": "Safe-zone radius", "home_lat": "Home latitude",
+               "home_lon": "Home longitude", "code": "Invite code", "role": "Role", "sex": "Sex"}
+
+
+def _friendly(err):
+    field = str(err.get("loc", ["", "field"])[-1])
+    label = FIELD_LABEL.get(field, field.replace("_", " ").capitalize())
+    kind, ctx = err.get("type", ""), err.get("ctx") or {}
+    if field == "phone":
+        return "Mobile number: use 10 to 13 digits, like +91 98450 12345 or 98450-12345"
+    if field == "email":
+        return "Email: enter a full address, like name@example.com"
+    if kind == "missing":
+        return f"{label} is required"
+    if kind == "string_too_short":
+        n = ctx.get("min_length", 1)
+        return f"{label} must be at least {n} characters" if n > 1 else f"{label} is required"
+    if kind == "string_too_long":
+        return f"{label} must be at most {ctx.get('max_length')} characters"
+    if kind in ("greater_than_equal", "greater_than"):
+        return f"{label} must be at least {ctx.get('ge', ctx.get('gt'))}"
+    if kind in ("less_than_equal", "less_than"):
+        return f"{label} must be at most {ctx.get('le', ctx.get('lt'))}"
+    if kind.endswith("_parsing") or kind.endswith("_type"):
+        return f"{label}: please enter a valid value"
+    return f"{label}: {err.get('msg', 'invalid value')}"
+
+
+@app.exception_handler(RequestValidationError)
+async def friendly_validation(request: Request, exc: RequestValidationError):
+    """Form errors in plain words ('Password must be at least 8 characters'), not validator jargon."""
+    msgs = []
+    for e in exc.errors():
+        m = _friendly(e)
+        if m not in msgs:
+            msgs.append(m)
+    return JSONResponse(status_code=422, content={"detail": ". ".join(msgs) + "."})
 
 
 # ------------------------------------------------------------ accounts
@@ -462,6 +518,42 @@ def remove_member(eid: int, uid: int, user=Depends(auth.current_user)):
     return {"ok": True}
 
 
+# ------------------------------------------------------------ try it without a band
+GUESTS_PER_HOUR = 40
+
+
+def _add_demo_elders(uid):
+    import simulate                                   # same personas as `python simulate.py seed`
+    return simulate.add_personas(uid, replay_days=6)   # 6 days covers both stories
+
+
+@app.post("/api/demo")
+def add_demo(user=Depends(auth.current_user)):
+    """Adds the three demo elders (21 days of synthetic data) to the logged-in account."""
+    have = db.one("""SELECT COUNT(*) AS n FROM memberships m JOIN elders e ON e.id = m.elder_id
+                     WHERE m.user_id = ? AND e.simulated = 1""", (user["id"],))["n"]
+    if have:
+        return {"ok": True, "added": 0}
+    return {"ok": True, "added": len(_add_demo_elders(user["id"]))}
+
+
+@app.post("/api/demo/guest")
+def demo_guest(request: Request, response: Response):
+    """One click from the login page: a private guest account with the three demo elders."""
+    recent = db.one("SELECT COUNT(*) AS n FROM users WHERE email LIKE 'guest-%@demo.swasya' AND created_at > ?",
+                    (db.now() - 3600,))["n"]
+    if recent >= GUESTS_PER_HOUR:
+        raise HTTPException(429, "Too many demo accounts right now. Please try again in a few minutes.")
+    tag = secrets.token_hex(4)
+    with db.tx() as con:
+        uid = con.execute("INSERT INTO users(name, email, phone, pw_hash, created_at) VALUES (?,?,?,?,?)",
+                          (f"Guest {tag[:4].upper()}", f"guest-{tag}@demo.swasya", "",
+                           auth.hash_password(secrets.token_urlsafe(24)), db.now())).lastrowid
+    _add_demo_elders(uid)
+    _set_cookie(response, auth.create_session(uid, request.headers.get("user-agent", "")))
+    return {"ok": True}
+
+
 # ------------------------------------------------------------ device ingest
 def _device(key):
     return db.one("SELECT id, shard, home_lat, home_lon FROM elders WHERE device_key = ?", (key or "",))
@@ -533,6 +625,15 @@ def ingest_batch(body: IngestBatch, request: Request, response: Response):
         schedule(elder["id"])
     res.pop("ids")
     return res
+
+
+@app.get("/api/elders/{eid}/summary")
+def week_summary(eid: int, user=Depends(auth.current_user)):
+    """This week in plain words for the caregiver: numbers from the readings, wording by the AI when available."""
+    auth.require_role(user, eid)
+    from . import summary
+    elder = db.one("SELECT * FROM elders WHERE id = ?", (eid,))
+    return summary.week(elder, user.get("lang") or "en")
 
 
 @app.get("/api/elders/{eid}/link")

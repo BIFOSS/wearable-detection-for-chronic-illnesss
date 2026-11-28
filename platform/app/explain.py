@@ -85,16 +85,16 @@ def _ask_claude(signals, lang):
     return text or None
 
 
-def explain(signals, lang="en"):
+def explain(signals, lang="en", allow_llm=True):
     """Returns {"text", "source"}; cached by signal content so the same alert is never re-sent."""
     if not signals:
         return {"text": template(signals, lang), "source": "template"}
-    key = hashlib.sha256(repr([(s["key"], s["title"], s["detail"]) for s in signals[:6]] + [lang]).encode()).hexdigest()
+    key = hashlib.sha256(repr([(s["key"], s["title"], s["detail"]) for s in signals[:6]] + [lang, allow_llm]).encode()).hexdigest()
     with _lock:
         if key in _cache:
             return _cache[key]
     out = None
-    if PROVIDER in ("gemini", "openrouter"):
+    if allow_llm and PROVIDER in ("gemini", "openrouter"):
         from . import llm                                   # this provider, then NN_LLM_FALLBACK
         if llm.chain(PROVIDER):
             lines = "\n".join(f"- [{s['level']}] {s['title']}: {s['detail']}" for s in signals[:6])
@@ -102,7 +102,7 @@ def explain(signals, lang="en"):
                                      f"Alert signals:\n{lines}", primary=PROVIDER)
             if text:
                 out = {"text": text, "source": llm.model_name()}
-    if out is None and ENABLED:
+    if out is None and allow_llm and ENABLED:
         text = _ask_claude(signals, lang)
         if text:
             out = {"text": text, "source": f"claude ({MODEL})"}

@@ -55,7 +55,10 @@ def _call(system, text, schema=None, max_tokens=1024, model=None):
     body = {
         "model": model or MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
-        "max_tokens": max_tokens,
+        # reasoning models spend tokens thinking before they answer: with a small budget the visible answer
+        # came back empty (finish_reason "length"). Low effort plus room for the answer fixes that.
+        "max_tokens": max(max_tokens, 1200),
+        "reasoning": {"effort": "low"},
         # no "temperature": several current models reject sampling settings, and with
         # require_parameters OpenRouter would then find no provider at all (HTTP 404)
         "provider": {"data_collection": "deny", "require_parameters": schema is not None},

@@ -229,6 +229,7 @@ def allowed_numbers(case):
 def grounded(text, allowed):
     """True when every number in text matches an input value of the same quantity (allowing rounding).
     Whole numbers 0-24 that are counts or time windows (hours, days, nights) need no match."""
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)                  # 5,102 is one number, not 5 and 102
     for m in _NUM.finditer(text):
         s = m.group()
         n = float(s)

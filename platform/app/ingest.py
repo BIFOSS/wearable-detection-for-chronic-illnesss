@@ -88,6 +88,8 @@ def clean(raw, now):
     if r["lat"] is None or r["lon"] is None or (r["lat"] == 0 and r["lon"] == 0):
         r["lat"] = r["lon"] = r["dist"] = None
     status = _num(raw.get("status"))
+    if status is not None and not 0 <= status <= 19:
+        dropped += 1                                          # unknown event code: counted, stored as 0
     r["status"] = int(status) if status is not None and 0 <= status <= 19 else 0
     r["ts"] = _time(raw.get("ts"), now)
     seq = _num(raw.get("seq"))
