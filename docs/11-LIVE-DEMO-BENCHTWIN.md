@@ -4,6 +4,8 @@ This is the script for the judges' demo. You make a fall, an SOS, wandering and 
 
 Time needed: 10 minutes to set up, 3 minutes per event.
 
+To let the judges open Swasya on their own phones as well, see [12-OPEN-ON-PHONE.md](12-OPEN-ON-PHONE.md).
+
 ## 0. What you need
 
 - The server running with your AI key (section 1).

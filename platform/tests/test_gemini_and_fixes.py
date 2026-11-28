@@ -367,3 +367,18 @@ def test_today_summary_for_a_new_band_and_clean_ai_text(client, monkeypatch):
     assert explain._grounded("Call them now. If there is no answer, call 112.", "- [sos] Fall detected: status 2")
     assert not explain._grounded("Pulse was 140 bpm after the fall.", "- [sos] Fall detected: status 2")
     db.delete_elder_data(eid)
+
+
+def test_client_ip_behind_a_tunnel(monkeypatch):
+    """Phones reaching the server through a tunnel all arrive from 127.0.0.1; with NN_TRUST_PROXY=1 each
+    phone is told apart by the proxy header, so one judge's wrong passwords never lock out the others."""
+    from types import SimpleNamespace
+    from app import main
+    req = SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"),
+                          headers={"cf-connecting-ip": "49.37.1.2", "x-forwarded-for": "10.0.0.9, 127.0.0.1"})
+    monkeypatch.setattr(main, "TRUST_PROXY", False)
+    assert main._client_ip(req) == "127.0.0.1"                 # never trust a header that anyone can send
+    monkeypatch.setattr(main, "TRUST_PROXY", True)
+    assert main._client_ip(req) == "49.37.1.2"
+    req.headers = {"x-forwarded-for": "10.0.0.9, 127.0.0.1"}
+    assert main._client_ip(req) == "10.0.0.9"

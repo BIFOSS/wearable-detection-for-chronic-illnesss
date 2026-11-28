@@ -214,7 +214,16 @@ def _set_cookie(resp: Response, token: str):
                     samesite="lax", secure=SECURE_COOKIE)
 
 
+TRUST_PROXY = os.environ.get("NN_TRUST_PROXY", "0") == "1"   # 1 behind a tunnel or proxy (Cloudflare, nginx)
+
+
 def _client_ip(request: Request) -> str:
+    """The phone's own address. Behind a tunnel every request comes from 127.0.0.1, so one judge's wrong
+    passwords would lock everyone out; with NN_TRUST_PROXY=1 the proxy's header names the real client."""
+    if TRUST_PROXY:
+        fwd = request.headers.get("cf-connecting-ip") or (request.headers.get("x-forwarded-for") or "").split(",")[0]
+        if fwd.strip():
+            return fwd.strip()[:64]
     return request.client.host if request.client else "unknown"
 
 
