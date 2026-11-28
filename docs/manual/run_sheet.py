@@ -74,7 +74,7 @@ and the <b>Today so far</b> summary with a timeline of the events. Change the la
 <h2>4. Judges on their phones</h2>
 <p>Turn on Windows <b>Mobile hotspot</b> (safest at a venue) or use the same Wi-Fi. The QR page opened by the start command shows a code for each address.
 Judges scan it and press <b>Try the demo</b>: each gets a private copy with three demo elders. To show the page again:</p>
-{cmd("cd platform; .venv\Scripts\python phone.py")}
+{cmd("cd platform; .venv\\Scripts\\python phone.py")}
 <h2>5. Without BenchTwin (backup)</h2>
 <p>From the <code>platform</code> folder, each command sends one band event for the demo elder Ramesh (log in as <code>demo@example.com</code> / <code>demo-pass-2026</code>):</p>
 {cmd(".venv\\Scripts\\python simulate.py event fall --elder Ramesh")}
