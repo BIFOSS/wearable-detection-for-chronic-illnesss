@@ -168,3 +168,14 @@ h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 
 .demo-box { margin-top: 18px; padding: 14px; background: var(--surface-2); }
 .err:empty { display: none; }
+
+.sum-text { margin: 0 0 10px; line-height: 1.5; }
+.sum-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
+.sum-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+.sum-table td { padding: 6px; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.sum-events { list-style: none; margin: 0 0 10px; padding: 0; }
+.sum-events li { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+.sum-events .t { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 44px; }
+.sum-events .tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); }
+.sum-events .lv-sos .tag, .sum-events .lv-red .tag { background: #c62828; color: #fff; }
+.sum-events .lv-yellow .tag { background: #f9a825; color: #000; }

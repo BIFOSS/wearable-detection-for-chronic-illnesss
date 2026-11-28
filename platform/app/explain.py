@@ -85,6 +85,12 @@ def _ask_claude(signals, lang):
     return text or None
 
 
+def _grounded(text, lines):
+    from . import ai_review
+    nums = ai_review.allowed_numbers({"signals": lines + " 112"})["general"]
+    return ai_review.grounded(text, {c: nums for c in ai_review.CATS})
+
+
 def explain(signals, lang="en", allow_llm=True):
     """Returns {"text", "source"}; cached by signal content so the same alert is never re-sent."""
     if not signals:
@@ -100,6 +106,9 @@ def explain(signals, lang="en", allow_llm=True):
             lines = "\n".join(f"- [{s['level']}] {s['title']}: {s['detail']}" for s in signals[:6])
             text = llm.generate_text(SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "simple English")),
                                      f"Alert signals:\n{lines}", primary=PROVIDER)
+            text = llm.clean_text(text, max_sentences=4, max_chars=500)
+            if text and not _grounded(text, lines):
+                text = None                                 # a number the engine never found: use the template
             if text:
                 out = {"text": text, "source": llm.model_name()}
     if out is None and allow_llm and ENABLED:

@@ -48,7 +48,7 @@ def _strict(schema):
     return s
 
 
-def _call(system, text, schema=None, max_tokens=1024, model=None):
+def _call(system, text, schema=None, max_tokens=1024, model=None, _retry=True):
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         return None
@@ -85,7 +85,11 @@ def _call(system, text, schema=None, max_tokens=1024, model=None):
         choice = out["choices"][0]
         if choice.get("finish_reason") in ("content_filter", "refusal") or choice["message"].get("refusal"):
             return None
-        return choice["message"].get("content") or None
+        content = choice["message"].get("content") or None
+        if choice.get("finish_reason") == "length" and _retry:     # ran out of tokens (Indian scripts use many)
+            print(f"[openrouter] reply cut at {body['max_tokens']} tokens, retrying with more")
+            return _call(system, text, schema, body["max_tokens"] * 2, model, _retry=False)
+        return content
     except (KeyError, IndexError, TypeError):
         return None
 

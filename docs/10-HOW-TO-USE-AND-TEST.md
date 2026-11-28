@@ -76,7 +76,7 @@ The app runs in any browser on a phone or laptop and can be installed like an ap
 | Screen | What you see and do |
 |---|---|
 | **Dashboard** | One card per elder: status in plain words (OK, Watch, Alert, SOS), the reason, and the time of the last reading. SOS and red alerts also pop up on every family member's screen within seconds |
-| **Overview** (open an elder) | **This week**: a short plain-language summary of the week for the caregiver. Then a big status banner with the reasons, today's pulse, oxygen, temperature, steps, distance from home and **sleep last night**, each with that person's usual range. Below: the AI engine panel (anomaly model, z-scores, drift), the AI review (second opinion), wandering numbers and the device link health |
+| **Overview** (open an elder) | **This week** (or **Today so far** for a band that started today): a short AI note, a table of the numbers next to the usual, and for a new band the timeline of today's events. Then a big status banner with the reasons, today's pulse, oxygen, temperature, steps, distance from home and **sleep last night**, each with that person's usual range. Below: the AI engine panel (anomaly model, z-scores, drift), the AI review (second opinion), wandering numbers and the device link health |
 | **Trends** | Charts for 24 hours, 7 days or 30 days. The dashed band is the person's usual range. Numbered markers show the moment the system first noticed each change |
 | **Map** | Live position and the safe zone. A dashed path means the position was estimated from steps and heading because GPS was lost |
 | **Alerts** | Every alert with what changed and by how much. Guardians can mark one handled, and tell the system **Useful** or **False alarm**. That feedback tunes this person's sensitivity |
@@ -130,7 +130,8 @@ These are synthetic people: this checks that the software reacts as designed, no
 | 10 | AI second opinion | Lakshmi, Overview, "AI review" card (needs a key, section 1) | Risk, confidence, pattern and reasons; every number in a reason matches the readings |
 | 11 | Device link | BenchTwin prototype, Overview, "Device link" | Readings, missing lines and duplicates ignored |
 | 12 | Sleep | Lakshmi, Overview, "Sleep last night" tile; Alerts | About 6 h vs her usual 7.5 h; a "Slept about 6.0 h last night" watch alert |
-| 13 | Week in plain words | Lakshmi, Overview, "This week" card | Pulse, oxygen, steps, sleep and alerts vs usual, in 3 or 4 sentences; every number matches the readings |
+| 13 | Week in plain words | Lakshmi, Overview, "This week" card | Pulse, oxygen, steps, sleep and alerts vs usual, in 3 or 4 sentences plus a table; every number matches the readings |
+| 13b | Today so far | A new elder fed by BenchTwin, after a fall or SOS ([11-LIVE-DEMO-BENCHTWIN.md](11-LIVE-DEMO-BENCHTWIN.md)) | Timeline of events with times, latest values and today's range, AI note that starts with what to do now |
 | 14 | First-time user | Log out, press "Try the demo" | A guest account with three elders opens in about 5 seconds |
 | 15 | Friendly errors | Register with a 3-letter password or "98450-12345" as phone | "Password must be at least 8 characters"; the phone format is accepted |
 
@@ -194,6 +195,8 @@ Tips: the speed box under the bench goes to 10×. BenchTwin's GPS starts at San 
 
 **Why the window:** BenchTwin's page may only connect to https addresses, so it can never reach `http://localhost` directly. The relay window belongs to your server and uploads for it. Use Chrome or Edge on a computer; browsers that open pop-ups in the same tab replace BenchTwin with the relay page. With the server on an https address (the Dockerfile on any cloud host), the bridge sends directly and no window is needed.
 
+**Step-by-step demo script** (each event, what the Serial monitor and the app show, and the AI outputs): [11-LIVE-DEMO-BENCHTWIN.md](11-LIVE-DEMO-BENCHTWIN.md).
+
 **Checked live:** leaving the safe zone, the SOS button, a fall with no response and low oxygen all reached the app (state SOS, alert on every family screen), with 100 % of readings stored and 0 missing.
 
 ---
@@ -214,7 +217,7 @@ Swasya uses several methods, each chosen for a reason. The numeric engine decide
 | 8 | AI second opinion | A language model (Claude Haiku through OpenRouter, Gemini as backup) reads the de-identified numbers, returns a risk level, a pattern and reasons in a fixed JSON format |
 | 9 | Grounding check | Every number in the AI's reasons must match a reading of the same kind ("oxygen 86 %" must match an SpO2 value). A reason with an invented number is dropped |
 | 10 | Hybrid rule | The AI can raise "as usual" to "watch". It can never lower an alert, cancel an SOS or diagnose |
-| 11b | Week in plain words | The week's numbers vs usual, turned into a short caregiver summary by the AI; rejected and replaced by the template if any number does not match |
+| 11b | Week in plain words | The week's numbers vs usual (or, for a new band, today's events and ranges), turned into a short caregiver summary by the AI. The reply is cleaned (no markdown, at most 5 sentences) and replaced by the template if any number does not match. Alert family messages get the same cleaning and number check |
 | 11 | Family feedback | "Useful" or "False alarm" tunes each person's sensitivity, and past feedback goes into each AI request |
 
 **Real output from the demo data (27 Nov 2026):**

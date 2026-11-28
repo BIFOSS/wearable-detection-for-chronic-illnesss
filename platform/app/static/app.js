@@ -366,7 +366,7 @@ async function tabOverview(el, e, a) {
   const zrow = (k, label) => `<span>${label}</span><span>${zz[k] == null ? "-" : (zz[k] > 0 ? "+" : "") + zz[k]}</span>`;
   const pulses = r.hr.filter((v) => v != null && v > 0);
   const avg = pulses.length ? pulses.reduce((s, v) => s + v, 0) / pulses.length : null;
-  el.innerHTML = `<div class="card" id="week"><div class="panel-head"><h2>This week</h2><span class="ico">${IC.compass}</span></div><p class="hint" style="margin:0">Writing this week's summary...</p></div><div class="split"><div class="stack"><div class="tiles">
+  el.innerHTML = `<div class="card" id="week"><div class="panel-head"><h2>Summary</h2><span class="ico">${IC.compass}</span></div><p class="hint" style="margin:0">Writing the summary...</p></div><div class="split"><div class="stack"><div class="tiles">
       ${tile("heart", t("pulse"), num(l.hr), "bpm", normal("hr"))}
       ${tile("drop", t("oxygen"), num(l.spo2), "%", normal("spo2", 1))}
       ${tile("thermo", t("temp"), num(l.temp, 1), "°C", normal("temp", 1))}
@@ -451,8 +451,17 @@ async function tabOverview(el, e, a) {
   }));
   api(`/api/elders/${e.id}/summary`).then((w) => {
     const box = $("#week");
-    if (box) box.innerHTML = `<div class="panel-head"><h2>This week</h2><span class="ico">${IC.compass}</span></div>
-      <p style="margin:0 0 8px">${esc(w.text)}</p><p class="hint" style="margin:0">Written by ${esc(w.source)}. Every number comes from the band's readings.</p>`;
+    if (!box) return;
+    const lvl = { sos: "SOS", red: "Urgent", yellow: "Watch", green: "Info" };
+    const table = w.rows?.length ? `<table class="sum-table"><thead><tr><th></th><th>${w.mode === "today" ? "Latest" : "This week"}</th>
+        <th>${w.mode === "today" ? "Today" : "Usual"}</th></tr></thead><tbody>${w.rows.map((r) =>
+        `<tr><td>${esc(r.label)}</td><td><b>${esc(r.value)}</b></td><td class="hint">${esc(r.compare)}</td></tr>`).join("")}</tbody></table>` : "";
+    const events = w.mode === "today" && w.events?.length ? `<ol class="sum-events">${w.events.map((v) =>
+        `<li class="lv-${esc(v.level)}"><span class="t">${esc(v.time)}</span><span class="tag">${esc(lvl[v.level] || v.level)}</span>${esc(v.title)}</li>`).join("")}</ol>` : "";
+    box.innerHTML = `<div class="panel-head"><h2>${esc(w.title || "This week")}</h2><span class="ico">${IC.compass}</span></div>
+      <p class="sum-text">${esc(w.text)}</p>${events}${table}
+      <p class="hint" style="margin:8px 0 0">${w.source === "template" ? "Written from the readings." : `Wording by AI (${esc(w.source)}).`}
+      Every number is checked against the band's readings.</p>`;
   }).catch(() => { const box = $("#week"); if (box) box.remove(); });
 }
 

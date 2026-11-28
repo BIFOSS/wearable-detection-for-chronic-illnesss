@@ -327,3 +327,43 @@ def test_sleep_and_weekly_summary(client):
     assert summary.template(None).startswith("No readings yet")
     for e in g.get("/api/elders").json():
         db.delete_elder_data(e["id"])
+
+
+def test_today_summary_for_a_new_band_and_clean_ai_text(client, monkeypatch):
+    """A band that started today (BenchTwin): the summary tells today's events with times, as a table + timeline.
+    AI text is cleaned and dropped when it invents a number, for the summary and the alert message."""
+    import time as _t
+    from app import llm, summary
+    owner = account("today@test.in")
+    r = owner.post("/api/elders", json={"name": "Today", "home_lat": 12.97, "home_lon": 77.59, "radius_m": 150}).json()
+    eid, key = r["id"], {"X-Device-Key": r["device_key"]}
+    now = _t.time()
+    rows = [{"seq": i + 1, "ts": now - 3600 + i * 60, "hr": 74, "spo2": 97, "temp": 33.6, "steps": 2, "status": 0} for i in range(50)]
+    rows.append({"seq": 51, "ts": now - 60, "hr": 104, "spo2": 95, "temp": 33.8, "steps": 0, "status": 2})
+    assert client.post("/api/ingest", json={"boot": "T1", "transport": "bridge", "readings": rows}, headers=key).json()["accepted"] == 51
+    engine.process_elder(eid)
+    w = owner.get(f"/api/elders/{eid}/summary").json()
+    assert w["mode"] == "today" and w["title"] == "Today so far"
+    assert any(e["level"] == "sos" and "Fall" in e["title"] for e in w["events"])
+    assert w["text"].startswith("At ") and "call 112" in w["text"] and "This is not a diagnosis." in w["text"]
+    assert {x["label"] for x in w["rows"]} >= {"Pulse", "Oxygen (SpO2)", "Readings"}
+
+    # cleaning: markdown, bullets and long dashes go; a ramble is refused
+    assert llm.clean_text("**Call** now — then:\n- check\n- rest") == "Call now, then: check. rest."
+    assert llm.clean_text(". ".join(["word"] * 40)) is None
+
+    # the AI rewrite is kept only when grounded
+    monkeypatch.setattr(llm, "configured", lambda: True)
+    monkeypatch.setattr(llm, "generate_text", lambda *a, **k: "Pulse reached 150 bpm at 03:15. This is not a diagnosis.")
+    summary._cache.clear()
+    assert owner.get(f"/api/elders/{eid}/summary").json()["source"] == "template"       # 150 was never measured
+    good = f"At {w['events'][0]['time']} the band found a fall. Call them now. This is not a diagnosis."
+    monkeypatch.setattr(llm, "generate_text", lambda *a, **k: good)
+    monkeypatch.setattr(llm, "model_name", lambda: "test-model")
+    summary._cache.clear()
+    w2 = owner.get(f"/api/elders/{eid}/summary").json()
+    assert w2["source"] == "test-model" and w2["text"] == good
+
+    assert explain._grounded("Call them now. If there is no answer, call 112.", "- [sos] Fall detected: status 2")
+    assert not explain._grounded("Pulse was 140 bpm after the fall.", "- [sos] Fall detected: status 2")
+    db.delete_elder_data(eid)

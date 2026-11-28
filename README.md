@@ -37,6 +37,8 @@ It is an early warning, not a diagnosis.
 
 **How to use, test and understand everything (app, AI, data, BenchTwin, future): [docs/10-HOW-TO-USE-AND-TEST.md](docs/10-HOW-TO-USE-AND-TEST.md)**
 
+**Live demo script (make a fall in BenchTwin, see the alert and the AI summary in Swasya): [docs/11-LIVE-DEMO-BENCHTWIN.md](docs/11-LIVE-DEMO-BENCHTWIN.md)**
+
 5-minute demo script, judging criteria map and what is simulated: **[docs/09-SUBMISSION.md](docs/09-SUBMISSION.md)**.
 
 ## Diagrams
@@ -105,6 +107,7 @@ Tests:
 │   ├── 08-SOFTWARE-AND-HARDWARE.md   complete reference, every setting
 │   ├── 09-SUBMISSION.md              judging criteria map, demo script, checklist
 │   ├── 10-HOW-TO-USE-AND-TEST.md     use the app, test every feature, AI, data, BenchTwin, future
+│   ├── 11-LIVE-DEMO-BENCHTWIN.md     demo script: fall, SOS, wandering, low oxygen, AI summary
 │   └── diagrams/                     architecture, data flow, user workflow
 ├── hardware/                  parts, wiring, schematic exports, band drawing
 ├── firmware/
