@@ -1,6 +1,6 @@
 // App shell cache so the dashboard opens instantly and installs as an app. API calls always go to the network.
-const CACHE = "nn-shell-v11";
-const SHELL = ["/", "/static/style.css", "/static/i18n.js", "/static/app.js", "/static/icon.svg", "/manifest.webmanifest"];
+const CACHE = "nn-shell-v12";
+const SHELL = ["/", "/static/style.css", "/static/i18n.js", "/static/app.js", "/static/alarm.js", "/static/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

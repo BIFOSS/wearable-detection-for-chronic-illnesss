@@ -38,6 +38,7 @@ function nnBridge(cfg) {
     '<b style="font-size:14px">Swasya bridge</b><button data-x style="border:0;background:#f1f1f6;padding:2px 8px;cursor:pointer">Hide</button></div>' +
     '<div style="color:#8b8b97;margin:2px 0 8px">BenchTwin Serial monitor to ' + esc(cfg.name || "elder") + "</div>" +
     '<div data-status style="font-weight:600"></div>' +
+    '<div data-warn style="display:none;margin-top:6px;padding:6px 8px;background:#fff4e5;color:#8a4b00;font-weight:600"></div>' +
     '<div data-count style="color:#8b8b97;margin-top:4px"></div>' +
     '<div data-last style="font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-top:6px;word-break:break-all"></div>' +
     '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">' +
@@ -87,6 +88,7 @@ function nnBridge(cfg) {
     r.ts = Math.floor(Date.now() / 1000);              // when the line appeared: a batch sent later keeps true times
     state.queue.push({ boot, r });
     state.last = raw;
+    state.lastLineAt = Date.now();
   }
   function scan() {
     const text = monitorText();
@@ -151,7 +153,7 @@ function nnBridge(cfg) {
       if (state.mode === "window") {
         if (!state.relay || state.relay.closed) { state.mode = "needs-window"; paint("The relay window was closed. Click the button to open it again.", "#a55f00"); return; }
         state.pending = batch;
-        state.relay.postMessage({ nn: "batch", key: cfg.key, boot: batch.boot, readings: batch.readings }, server);
+        state.relay.postMessage({ nn: "batch", key: cfg.key, eid: cfg.eid, name: cfg.name, boot: batch.boot, readings: batch.readings }, server);
         state.wait = Date.now() + 8000;                      // the ack clears this sooner
         return;
       }
@@ -177,7 +179,7 @@ function nnBridge(cfg) {
   window.addEventListener("message", onMessage);
 
   $("[data-relay]").onclick = () => {
-    state.relay = window.open(server + "/static/bridge-relay.html", "nn_relay", "width=420,height=560");
+    state.relay = window.open(server + "/static/bridge-relay.html", "nn_relay", "width=460,height=760");
     if (!state.relay) { paint("The browser blocked the window. Allow pop-ups for benchtwin.com and click again.", "#d0202f"); return; }
     state.mode = "window"; state.busy = false; state.wait = Date.now() + 1500;
     paint("Relay window open. Keep it open while you simulate.", "#157a46");
@@ -197,6 +199,17 @@ function nnBridge(cfg) {
           "Click the button once (Chrome or Edge on a computer; allow pop-ups for benchtwin.com).", "#a55f00");
   } else
   paint(state.queue.length ? "Resuming with " + state.queue.length + " queued readings." : "Starting...", "#8b8b97");
-  state.timer = setInterval(() => { scan(); pump(); }, 1000);
+  // BenchTwin runs the simulation only while its tab is visible: in a background tab no new readings
+  // (and no alerts) are made. Say so instead of looking connected.
+  function watchStall() {
+    const w = $("[data-warn]");
+    const quiet = state.lastLineAt ? Math.round((Date.now() - state.lastLineAt) / 1000) : 0;
+    if (state.lastLineAt && quiet > 25) {
+      w.style.display = "block";
+      w.textContent = "No new reading for " + quiet + " s. Is the simulation running? BenchTwin pauses it while this tab is " +
+        "hidden: keep this tab in front and watch Swasya in the relay window or in a separate browser window.";
+    } else w.style.display = "none";
+  }
+  state.timer = setInterval(() => { scan(); pump(); watchStall(); }, 1000);
   scan(); pump();
 }

@@ -224,7 +224,7 @@ async function viewHome() {
     catch (e) { $("#derr").textContent = e.message; $("#demo").disabled = false; $("#demo").textContent = "Add demo elders"; }
   };
   if ($("#notif")) $("#notif").onclick = async () => { await Notification.requestPermission(); render(); };
-  refreshTimer = setInterval(() => { if (location.hash === "#/" || location.hash === "") render(); }, 30000);
+  refreshTimer = setInterval(() => { if (location.hash === "#/" || location.hash === "") render(); }, 15000);
 }
 
 // ------------------------------------------------------------ add / join
@@ -257,7 +257,7 @@ function deviceBox(e, key) {
 }
 // ------------------------------------------------------------ BenchTwin simulator link (prototype)
 function bridgeCode(e) {
-  const cfg = { server: location.origin, key: e.device_key, name: e.name };
+  const cfg = { server: location.origin, key: e.device_key, name: e.name, eid: e.id };
   return `(${nnBridge.toString()})(${JSON.stringify(cfg)});`;
 }
 function benchTwinCard(e) {
@@ -333,7 +333,7 @@ async function viewElder(id, tab = "overview") {
   else if (tab === "map") await tabMap(el, e);
   else if (tab === "alerts") await tabAlerts(el, e);
   else await tabFamily(el, e);
-  if (tab === "overview" || tab === "alerts") refreshTimer = setInterval(render, 30000);
+  if (tab === "overview" || tab === "alerts") refreshTimer = setInterval(render, 10000);   // the band sends every 10 s
 }
 
 // Gemini second opinion. The engine decides SOS/red; the review can only raise green to "watch".
@@ -639,9 +639,12 @@ async function pollFeed() {
     document.querySelector(".toast")?.remove();
     const div = document.createElement("div");
     div.className = "toast"; div.textContent = text;
-    div.onclick = () => { div.remove(); location.hash = `#/e/${top.elder_id}/overview`; };
+    div.onclick = () => { NNAlarm.stop(); div.remove(); location.hash = `#/e/${top.elder_id}/overview`; };
     document.body.appendChild(div);
-    if (top.level !== "sos") setTimeout(() => div.remove(), 12000);   // SOS stays until tapped
+    if (!NNAlarm.play(top.level) && !NNAlarm.muted()) {           // browsers allow sound only after one tap on the page
+      div.textContent += " (tap anywhere once to turn on the alarm sound)";
+    }
+    if (top.level !== "sos") setTimeout(() => div.remove(), 12000);   // SOS stays until tapped, siren until then
     navigator.vibrate?.([300, 150, 300]);
     if ("Notification" in window && Notification.permission === "granted") {
       const reg = await navigator.serviceWorker?.getRegistration();
@@ -660,5 +663,5 @@ async function pollFeed() {
   paintChrome();
   if (!me && !/#\/(login|register)/.test(location.hash)) location.hash = "#/login";
   render();
-  setInterval(pollFeed, 15000);
+  setInterval(pollFeed, 5000);   // alerts reach the screen within 5 s of the server seeing them
 })();

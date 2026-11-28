@@ -3,26 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Swasya relay</title>
+  <title>Swasya live</title>
   <style>
     body { margin: 0; font: 14px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; background: #f5f5fa; color: #18181b; }
-    header { background: #6a1fd6; color: #fff; padding: 12px 16px; font-weight: 700; }
-    main { padding: 14px 16px; }
-    .card { background: #fff; border: 1px solid #ececf2; padding: 12px 14px; margin-bottom: 12px; }
+    header { background: #6a1fd6; color: #fff; padding: 10px 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    main { padding: 12px 14px; }
+    .card { background: #fff; border: 1px solid #ececf2; padding: 10px 12px; margin-bottom: 10px; }
     .ok { color: #157a46; font-weight: 600; } .bad { color: #d0202f; font-weight: 600; }
     ol { padding-left: 18px; margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
     .muted { color: #8b8b97; }
+    #state { font-size: 18px; font-weight: 700; padding: 10px 12px; color: #fff; background: #8b8b97; margin-bottom: 10px; }
+    #state.green { background: #2e7d32; } #state.yellow { background: #e0a100; color: #1b1b22; }
+    #state.red { background: #c62828; } #state.sos { background: #8e0000; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { background: #d50000; } }
+    #state small { display: block; font-size: 13px; font-weight: 500; opacity: .95; }
+    .vitals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+    .vitals b { display: block; font-size: 18px; } .vitals span { font-size: 11px; color: #8b8b97; }
+    button { border: 0; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+    #sound { background: #fff; color: #6a1fd6; } #stop { background: #c62828; color: #fff; display: none; width: 100%; margin-bottom: 10px; }
+    #alerts li { font-family: inherit; font-size: 13px; }
   </style>
 </head>
 <body>
-  <header>Swasya relay</header>
+  <header><span>Swasya live</span><button id="sound" type="button">Turn on alarm sound</button></header>
   <main>
+    <div id="state">Waiting for the band…<small id="who">Readings come from the bridge in the BenchTwin tab.</small></div>
+    <button id="stop" type="button">Stop alarm</button>
+    <div class="card vitals">
+      <div><b id="v-hr">-</b><span>pulse bpm</span></div><div><b id="v-o2">-</b><span>SpO2 %</span></div>
+      <div><b id="v-t">-</b><span>skin °C</span></div><div><b id="v-d">-</b><span>m from home</span></div>
+    </div>
+    <div class="card"><b>Latest alerts</b><ol id="alerts"><li class="muted">None yet.</li></ol></div>
     <div class="card"><div id="status" class="muted">Waiting for readings from the BenchTwin tab…</div>
-      <div class="muted" id="count">0 saved · 0 duplicates skipped</div></div>
-    <div class="card"><b>Keep this window open</b> while BenchTwin runs. Readings arrive in batches from the bridge in the
-      BenchTwin tab and are saved to this Swasya server. The bridge removes a reading only after this page confirms it.</div>
+      <div class="muted" id="count">0 saved · 0 duplicates skipped</div>
+      <div class="muted" style="margin-top:6px">Keep this window open and the BenchTwin tab in front: BenchTwin pauses the
+        simulation while its tab is hidden. This window saves the readings to Swasya and shows what the family sees.</div></div>
     <div class="card"><b>Last batches</b><ol id="log"></ol></div>
   </main>
+  <script src="/static/alarm.js"></script>
   <script>
     "use strict";
     // Only the simulator site may hand readings to this page. Add more origins here if needed.
@@ -30,7 +48,8 @@
     const KEY_RE = /^[A-Z0-9]{8,64}$/;
     const BOOT_RE = /^[A-Za-z0-9]{1,16}$/;
     const NUM_KEYS = ["seq", "ts", "hr", "spo2", "temp", "steps", "lat", "lon", "dist", "status"];
-    let saved = 0, dups = 0;
+    const WORDS = { green: "Normal", yellow: "Watch", red: "Urgent", sos: "Emergency", insufficient: "Learning" };
+    let saved = 0, dups = 0, eid = null, lastState = null, feedSince = Math.floor(Date.now() / 1000) - 5;
     const $ = (id) => document.getElementById(id);
 
     function cleanReading(r) {
@@ -38,7 +57,59 @@
       for (const k of NUM_KEYS) if (typeof r?.[k] === "number" && Number.isFinite(r[k])) out[k] = r[k];
       return out;
     }
+    function fmt(v, nd) { return v === null || v === undefined ? "-" : Number(v).toFixed(nd); }
+    function showReading(r) {
+      $("v-hr").textContent = fmt(r.hr, 0); $("v-o2").textContent = fmt(r.spo2, 0);
+      $("v-t").textContent = fmt(r.temp, 1); $("v-d").textContent = fmt(r.dist, 0);
+    }
 
+    // ---------------- sound: a popup has no click yet, so the browser needs one here
+    function paintSound() {
+      $("sound").textContent = NNAlarm.ready() ? "Alarm sound on" : "Turn on alarm sound";
+      $("sound").style.opacity = NNAlarm.ready() ? ".75" : "1";
+    }
+    $("sound").onclick = () => { NNAlarm.setMuted(false); NNAlarm.unlock(); setTimeout(() => { NNAlarm.play("yellow"); paintSound(); }, 100); };
+    $("stop").onclick = () => { NNAlarm.stop(); $("stop").style.display = "none"; };
+    paintSound();
+
+    // ---------------- live status from the family's view (needs a Swasya login in this browser)
+    async function poll() {
+      if (!eid) return;
+      try {
+        const r = await fetch("/api/elders/" + eid);
+        if (r.status === 401 || r.status === 404) {
+          $("who").textContent = "Log in to Swasya in this browser to see the live status and alerts here."; return;
+        }
+        const e = await r.json(), a = e.assessment || {};
+        const st = a.state || "insufficient";
+        $("state").className = st;
+        $("state").firstChild.textContent = (WORDS[st] || st) + ": " + e.name;
+        $("who").textContent = (a.signals && a.signals[0] ? a.signals[0].title : a.reason || "Readings look steady.");
+        if (a.latest) showReading({ hr: a.latest.hr, spo2: a.latest.spo2, temp: a.latest.temp, dist: a.latest.home_dist });
+        if (lastState && st === "yellow" && lastState === "green") NNAlarm.play("yellow");
+        lastState = st;
+        const f = await (await fetch("/api/feed?since=" + feedSince)).json();
+        const mine = f.filter((x) => x.elder_id === eid);
+        if (f.length) feedSince = Math.max(feedSince, ...f.map((x) => x.ts));
+        if (mine.length) {
+          const top = mine[0];
+          const list = $("alerts");
+          if (list.firstChild && list.firstChild.className === "muted") list.innerHTML = "";
+          mine.slice().reverse().forEach((x) => {
+            const li = document.createElement("li");
+            li.textContent = new Date(x.ts * 1000).toLocaleTimeString() + "  " + x.level.toUpperCase() + "  " + x.title;
+            li.className = x.level === "sos" || x.level === "red" ? "bad" : "";
+            list.prepend(li);
+          });
+          while (list.children.length > 8) list.lastChild.remove();
+          if (NNAlarm.play(top.level) && top.level === "sos") $("stop").style.display = "block";
+          paintSound();
+        }
+      } catch { /* server busy: next poll */ }
+    }
+    setInterval(poll, 3000);
+
+    // ---------------- relay: readings from the BenchTwin tab to the server
     window.addEventListener("message", async (ev) => {
       if (!ALLOWED.includes(ev.origin) || !ev.data || ev.data.nn !== "batch") return;
       const { key, boot } = ev.data;
@@ -46,7 +117,9 @@
       if (typeof key !== "string" || !KEY_RE.test(key) || (boot && !BOOT_RE.test(boot)) || !Array.isArray(ev.data.readings)) {
         reply({ ok: false, error: "bad message" }); return;
       }
+      if (Number.isInteger(ev.data.eid) && ev.data.eid > 0 && eid !== ev.data.eid) { eid = ev.data.eid; poll(); }
       const readings = ev.data.readings.slice(0, 500).map(cleanReading);
+      if (readings.length) showReading(readings[readings.length - 1]);
       try {
         const r = await fetch("/api/ingest", {
           method: "POST", credentials: "omit",
@@ -62,8 +135,9 @@
           li.textContent = new Date().toLocaleTimeString() + "  " + readings.length + " readings, up to #" + (res.acked_through ?? "-") +
             "  new " + res.accepted + "  dup " + res.duplicates + (res.rejected ? "  bad values " + res.rejected : "");
           $("log").prepend(li);
-          while ($("log").children.length > 12) $("log").lastChild.remove();
+          while ($("log").children.length > 8) $("log").lastChild.remove();
           reply({ ok: true, ...res });
+          setTimeout(poll, 1500);                               // the server runs the engine about 1 s after an upload
         } else if (r.status === 429) {
           $("status").className = "bad"; $("status").textContent = "Server asked to slow down. The bridge will retry.";
           reply({ ok: false, error: "rate limited", retryAfter: Number(r.headers.get("Retry-After") || 10) });

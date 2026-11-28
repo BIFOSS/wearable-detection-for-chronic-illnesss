@@ -44,14 +44,15 @@ Use a new elder for each demo, so the summary tells only today's story.
 1. Open the BenchTwin link and press **Simulate**. The Serial monitor prints `Swasya sim boot ... IMU 1 TEMP 1`, then an `NN2,...` reading every 10 seconds.
 2. GPS: BenchTwin starts at San Francisco. Click the NEO-6M and set **Lat** `12.9716`, then **Lng** `77.5946` (one at a time). Type `HOME` in the Serial input and press Enter. You see `[HOME] set here`.
 3. Press F12, open **Console**, paste the bridge code, press Enter. A small "Swasya bridge" panel appears.
-4. Click **Connect through a window**. Allow pop-ups for benchtwin.com if Chrome asks, and keep the small window open.
-5. Back in the Swasya tab, open the elder. The tiles fill with pulse, oxygen, skin temperature and distance from home. The **Today so far** card says the band is sending and the readings look steady.
+4. Click **Connect through a window**. Allow pop-ups for benchtwin.com if Chrome asks. A small **Swasya live** window opens: put it beside BenchTwin and keep it open.
+5. In the Swasya live window press **Turn on alarm sound** once (browsers allow sound only after a click). It shows the elder's status, pulse, oxygen, temperature, distance and the latest alerts, and sounds the alarm for SOS and red alerts.
+6. Keep the BenchTwin tab in front the whole time. BenchTwin pauses the simulation while its tab is hidden, so if you switch tabs the band stops and nothing changes. To see the full app as well, open it in a separate browser window side by side (Windows key + left or right arrow), not in another tab. Click once anywhere in the app so it may play the alarm too.
 
 Set the speed box under the bench to **10×** for the low-oxygen test. 1× is fine for the rest.
 
 ## 4. Make the events
 
-Do them in this order. After each one, watch the Swasya tab: the alert banner and pop-up arrive within one reading (10 s), and the page refreshes every 30 s.
+Do them in this order, with BenchTwin in front. After each one, watch the Swasya live window: the alert and the alarm sound arrive within one reading (10 s). The app window shows the pop-up within 5 s of the server and refreshes the elder's page every 10 s. The buzzer in BenchTwin beeps for each event too (turn the computer's sound on).
 
 | # | Event | What to do in BenchTwin | Serial monitor shows | Swasya shows |
 |---|---|---|---|---|
@@ -129,6 +130,8 @@ The same events can be sent from a terminal to a demo elder (after **Try the dem
 |---|---|
 | Card says "Written from the readings" | The AI key is missing or wrong in `platform/.env`, or the AI call failed. The server window prints `[openrouter] request failed: ...` with the reason (never the key). |
 | No readings arrive | The relay window was closed or blocked. Click **Connect through a window** again and allow pop-ups. |
+| Nothing changes when I move a control | BenchTwin was in a background tab, so the simulation was paused. Keep it in front; the bridge panel warns after 25 s without a reading. Also check the rule's time: low oxygen and an abnormal pulse need 2 minutes (12 s at 10× speed). |
+| No sound | Press **Turn on alarm sound** in the Swasya live window, and click once in the app window. Check the computer's volume. In BenchTwin, use the link in the README (the buzzer's VCC must go to 3V3). |
 | Distance is thousands of km | GPS still at San Francisco. Set Lat and Lng, then type `HOME`. |
 | Fall not detected | Move the slider faster from 0 g to 3 g, or use 3.5 g directly (section 4). |
 | Old events in the summary | Use a new elder for each demo (section 2). |

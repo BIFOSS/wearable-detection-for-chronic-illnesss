@@ -35,7 +35,9 @@
 #define PIN_SCL     22   // GY-87 SCL
 #define PIN_BUTTON  4    // button to GND (internal pull-up)
 #define PIN_ONEWIRE 15   // DS18B20 DQ
-#define PIN_BUZZER  25   // active buzzer +
+#define PIN_BUZZER  25   // active buzzer module I/O (VCC on 3V3)
+#define BUZZ_ON     LOW  // the 3-pin module is low-level triggered: it sounds while I/O is pulled LOW
+#define BUZZ_OFF    HIGH
 #define GPS_RX      16   // NEO-6M TX goes here (Serial2)
 #define GPS_TX      17   // not wired
 #define PIN_POT_HR  34   // pulse knob wiper
@@ -99,7 +101,7 @@ bool alertAllowed(int i, unsigned long gapMs) {             // one alert of each
   return true;
 }
 
-void buzz(unsigned long ms) { buzzUntil = millis() + ms; digitalWrite(PIN_BUZZER, HIGH); }
+void buzz(unsigned long ms) { buzzUntil = millis() + ms; digitalWrite(PIN_BUZZER, BUZZ_ON); }
 
 // ---------------- 5. READINGS -----------------------
 void takeReading() {
@@ -172,7 +174,7 @@ void motionTick() {
       }
     }
   } else if (fall == F_COUNTDOWN) {
-    digitalWrite(PIN_BUZZER, (now / 500) % 2 ? HIGH : LOW);        // beeping countdown
+    digitalWrite(PIN_BUZZER, (now / 500) % 2 ? BUZZ_ON : BUZZ_OFF);  // beeping countdown
     if (now - fallT > 30000) { fall = F_IDLE; raise(2, "FALL - no response. Family alerted."); }
   }
   updateHeading();
@@ -232,12 +234,12 @@ void buttonTick() {
   if (!down && btnDown) {
     unsigned long held = millis() - btnDown; btnDown = 0; sosSent = false;
     if (held > 50 && held < 2000 && fall == F_COUNTDOWN) {
-      fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); Serial.println("[FALL] cancelled: wearer is OK");
+      fall = F_IDLE; digitalWrite(PIN_BUZZER, BUZZ_OFF); Serial.println("[FALL] cancelled: wearer is OK");
     }
   }
   if (down && btnDown && !sosSent && millis() - btnDown > 2000) {   // once per press, however long it is held
     sosSent = true;
-    if (fall == F_COUNTDOWN) { fall = F_IDLE; digitalWrite(PIN_BUZZER, LOW); }   // SOS replaces the fall countdown
+    if (fall == F_COUNTDOWN) { fall = F_IDLE; digitalWrite(PIN_BUZZER, BUZZ_OFF); }   // SOS replaces the fall countdown
     raise(3, "SOS BUTTON PRESSED - needs help.");
   }
 }
@@ -265,7 +267,9 @@ void commandTick() {
 // ---------------- 11. SETUP / LOOP ---------------
 void setup() {
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+  digitalWrite(PIN_BUZZER, BUZZ_OFF);      // quiet before the pin becomes an output
   pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, BUZZ_OFF);
   Serial.begin(115200);
   Wire.begin(PIN_SDA, PIN_SCL);
   randomSeed(micros() ^ (analogRead(PIN_POT_HR) << 8) ^ analogRead(PIN_POT_O2));
@@ -292,7 +296,7 @@ void loop() {
   buttonTick();
   vitalsTick();
   if (hasImu && now - tImu >= 20) { tImu = now; motionTick(); }          // 50 Hz motion
-  if (fall != F_COUNTDOWN && buzzUntil && now > buzzUntil) { buzzUntil = 0; digitalWrite(PIN_BUZZER, LOW); }
+  if (fall != F_COUNTDOWN && buzzUntil && now > buzzUntil) { buzzUntil = 0; digitalWrite(PIN_BUZZER, BUZZ_OFF); }
 
   if (now - tSec >= 1000) {                                                // 1 Hz
     tSec = now;

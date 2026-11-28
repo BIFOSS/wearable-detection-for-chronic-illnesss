@@ -248,12 +248,16 @@ Passwords are stored with PBKDF2-SHA256, 200,000 rounds and a salt. A session is
 
 ## 7. How BenchTwin simulates the band
 
-BenchTwin is a free online circuit simulator. Our project has an ESP32, a GY-87 motion sensor, a NEO-6M GPS, two knobs standing in for the pulse and SpO2 sensor, a DS18B20 temperature sensor, a push button and a buzzer: 8 parts and 20 wires. The sketch runs the same safety rules as the band.
+BenchTwin is a free online circuit simulator. Our project has an ESP32, a GY-87 motion sensor, a NEO-6M GPS, two knobs standing in for the pulse and SpO2 sensor, a DS18B20 temperature sensor, a push button and a buzzer: 8 parts and 21 wires. The sketch runs the same safety rules as the band.
 
 1. Every 10 seconds the sketch prints `NN2,boot,seq,pulse,spo2,temp,steps,lat,lon,homeDist,status;` on the Serial monitor.
 2. The bridge code (pasted into the BenchTwin page console) reads these lines and uploads them in batches to `POST /api/ingest`.
 3. BenchTwin pages may only connect to https addresses, so a small relay window from our server does the upload when the server is on `http://localhost`. On an https address the bridge uploads directly.
-4. The server runs the engine on each upload; alerts appear in the app within one reading.
+4. The server runs the engine about 1 second after each upload. The relay window shows the status, the latest alerts and an alarm sound within 3 seconds; the app's pop-up and alarm follow within 5 seconds.
+
+BenchTwin runs the simulation only while its tab is visible. In a background tab the band stops making readings, so keep BenchTwin in front and watch the relay window (or the app in a separate window). The bridge panel warns when no reading has come for 25 seconds.
+
+The buzzer module is low-level triggered: VCC on 3V3, I/O on D25, and the sketch pulls D25 LOW to beep.
 
 ### Which control to move, and what it tests
 

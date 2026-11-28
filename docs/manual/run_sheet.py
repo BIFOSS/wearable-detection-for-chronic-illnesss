@@ -61,8 +61,8 @@ starts the server in its own window (reachable from phones), and opens the app, 
 {step(2, "Copy the bridge code.", ' Open the elder, then "Family & device", then "BenchTwin simulator", and copy the code.')}
 {step(3, "Start the band.", " In the BenchTwin tab press Simulate. Click the NEO-6M: Lat <code>12.9716</code>, then Lng <code>77.5946</code>. Type <code>HOME</code> in the Serial input.")}
 {step(4, "Paste the bridge.", " Press F12, open Console, paste the code, press Enter. A small Swasya bridge panel appears.")}
-{step(5, "Open the relay window.", ' Click "Connect through a window", allow pop-ups, keep the small window open (Chrome or Edge).')}
-{step(6, "Check.", " The elder's tiles fill within 10 seconds. The Today so far card says the readings look steady.")}
+{step(5, "Open the live window.", ' Click "Connect through a window", allow pop-ups. Put the Swasya live window beside BenchTwin and press "Turn on alarm sound" once.')}
+{step(6, "Keep BenchTwin in front.", " BenchTwin pauses while its tab is hidden. Watch the live window (status, alerts, alarm), or open the app in a separate window side by side.")}
 </div>
 <div class="foot"><span>{FOOT}</span><span>1</span></div></section>"""
     rows = "".join(f"<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in EVENTS)
